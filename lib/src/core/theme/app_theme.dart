@@ -3,12 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Konstanta untuk warna dasar dan padding
-  static const _primarySeedColor = Colors.deepPurple;
-  static const double _cardElevation = 2.0;
-  static const double _cardBorderRadius = 12.0;
+  // --- KONSTANTA DESAIN ---
+  static const _primarySeedColor = Colors.blue;
+  static const double _cardBorderRadius = 16.0;
 
-  // Tema utama untuk mode terang (light mode)
+  // --- TEMA TERANG (LIGHT THEME) ---
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _primarySeedColor,
@@ -27,10 +26,11 @@ class AppTheme {
       listTileTheme: _createListTileTheme(textTheme),
       inputDecorationTheme: _createInputDecorationTheme(colorScheme),
       bottomNavigationBarTheme: _createBottomNavBarTheme(colorScheme),
+      scaffoldBackgroundColor: colorScheme.background, // Latar belakang utama
     );
   }
 
-  // Tema utama untuk mode gelap (dark mode)
+  // --- TEMA GELAP (DARK THEME) ---
   static ThemeData get darkTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _primarySeedColor,
@@ -49,31 +49,47 @@ class AppTheme {
       listTileTheme: _createListTileTheme(textTheme),
       inputDecorationTheme: _createInputDecorationTheme(colorScheme),
       bottomNavigationBarTheme: _createBottomNavBarTheme(colorScheme),
+      scaffoldBackgroundColor: colorScheme.background,
     );
   }
 
-  // Pribadi (private) helper methods untuk membuat komponen tema
+
+  // --- HELPER UNTUK KOMPONEN ---
 
   static TextTheme _createTextTheme(ColorScheme colorScheme) {
-    return GoogleFonts.poppinsTextTheme().copyWith(
-      headlineSmall: GoogleFonts.poppins(
+    final baseTextTheme = GoogleFonts.poppinsTextTheme();
+    return baseTextTheme.copyWith(
+      displaySmall: baseTextTheme.displaySmall!.copyWith(
+        fontWeight: FontWeight.bold,
+        color: colorScheme.primary,
+      ),
+      headlineMedium: baseTextTheme.headlineMedium!.copyWith(
         fontWeight: FontWeight.bold,
         color: colorScheme.onSurface,
       ),
-      titleLarge: GoogleFonts.poppins(
+      titleLarge: baseTextTheme.titleLarge!.copyWith(
         fontWeight: FontWeight.bold,
         color: colorScheme.onSurface,
       ),
-      titleMedium: GoogleFonts.poppins(
-        fontWeight: FontWeight.w600, // Sedikit lebih tebal
+      titleMedium: baseTextTheme.titleMedium!.copyWith(
+        fontWeight: FontWeight.w600,
         color: colorScheme.onSurface,
       ),
-      bodyLarge: GoogleFonts.poppins(
+      bodyLarge: baseTextTheme.bodyLarge!.copyWith(
         color: colorScheme.onSurface,
+        fontSize: 16,
       ),
-      bodyMedium: GoogleFonts.poppins(
-        color: colorScheme.onSurface.withOpacity(0.8),
+      bodyMedium: baseTextTheme.bodyMedium!.copyWith(
+        color: colorScheme.onSurface.withOpacity(0.75),
+        fontSize: 14,
       ),
+      labelLarge: baseTextTheme.labelLarge!.copyWith(
+        fontWeight: FontWeight.bold,
+        fontSize: 16,
+      ),
+    ).apply(
+      bodyColor: colorScheme.onSurface,
+      displayColor: colorScheme.onSurface,
     );
   }
 
@@ -82,10 +98,8 @@ class AppTheme {
       backgroundColor: colorScheme.surface,
       foregroundColor: colorScheme.onSurface,
       elevation: 0,
-      centerTitle: true,
-      titleTextStyle: textTheme.titleLarge?.copyWith(
-        color: colorScheme.onSurface,
-      ),
+      centerTitle: false, // Judul rata kiri untuk tampilan modern
+      titleTextStyle: textTheme.titleLarge,
     );
   }
 
@@ -94,20 +108,21 @@ class AppTheme {
       style: ElevatedButton.styleFrom(
         backgroundColor: colorScheme.primary,
         foregroundColor: colorScheme.onPrimary,
+        elevation: 5, // Efek 'lifted'
+        shadowColor: colorScheme.primary.withOpacity(0.4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(_cardBorderRadius),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        textStyle: textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+        textStyle: textTheme.labelLarge,
       ),
     );
   }
 
   static CardTheme _createCardTheme(ColorScheme colorScheme) {
     return CardTheme(
-      elevation: _cardElevation,
+      elevation: 4.0, // Bayangan lebih dalam
+      shadowColor: colorScheme.shadow.withOpacity(0.2),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(_cardBorderRadius),
         side: BorderSide(
@@ -123,15 +138,20 @@ class AppTheme {
     return ListTileThemeData(
       titleTextStyle: textTheme.titleMedium,
       subtitleTextStyle: textTheme.bodyMedium,
-      horizontalTitleGap: 16.0,
+      horizontalTitleGap: 20.0,
+      dense: false,
     );
   }
 
   static InputDecorationTheme _createInputDecorationTheme(ColorScheme colorScheme) {
     return InputDecorationTheme(
       filled: true,
-      fillColor: colorScheme.onSurface.withOpacity(0.05),
+      fillColor: colorScheme.surfaceVariant.withOpacity(0.5), // Lebih subtle
       border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(_cardBorderRadius),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_cardBorderRadius),
         borderSide: BorderSide.none,
       ),
@@ -139,10 +159,25 @@ class AppTheme {
         borderRadius: BorderRadius.circular(_cardBorderRadius),
         borderSide: BorderSide(
           color: colorScheme.primary,
+          width: 2.5,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(_cardBorderRadius),
+        borderSide: BorderSide(
+          color: colorScheme.error,
           width: 2,
         ),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(_cardBorderRadius),
+        borderSide: BorderSide(
+          color: colorScheme.error,
+          width: 2.5,
+        ),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      floatingLabelStyle: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.w600),
     );
   }
 
@@ -153,6 +188,7 @@ class AppTheme {
       unselectedItemColor: colorScheme.onSurface.withOpacity(0.6),
       elevation: 0,
       type: BottomNavigationBarType.fixed,
+      selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold),
     );
   }
 }

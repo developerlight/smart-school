@@ -1,85 +1,146 @@
 import 'package:flutter/foundation.dart';
-import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../domain/entities/teacher.dart';
 
 class TeacherProvider with ChangeNotifier {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final String _collectionPath = 'teachers';
+  final String _usersCollectionPath = 'users';
+
   bool _isLoading = false;
   List<Teacher> _teachers = [];
+  String? _error;
 
   bool get isLoading => _isLoading;
   List<Teacher> get teachers => _teachers;
-
-  // Data dummy awal
-  final List<Teacher> _dummyTeachers = [
-    const Teacher(id: 'T001', name: 'Budi Santoso', nik: '1234567890123456', email: 'budi.s@school.com'),
-    const Teacher(id: 'T002', name: 'Anisa Pujiastuti', nik: '2345678901234567', email: 'anisa.p@school.com'),
-    const Teacher(id: 'T003', name: 'Cahya Gumilang', nik: '3456789012345678', email: 'cahya.g@school.com'),
-  ];
-
-  TeacherProvider() {
-    _teachers = List.from(_dummyTeachers);
-  }
-
-  // Mengambil data guru (simulasi delay jaringan)
-  Future<void> fetchTeachers() async {
-    _setLoading(true);
-    await Future.delayed(const Duration(seconds: 1)); // Simulasi loading
-    // Dalam aplikasi nyata, data diambil dari Firestore di sini
-    _teachers = List.from(_dummyTeachers);
-    _setLoading(false);
-  }
-
-  // Menambah guru baru
-  Future<void> addTeacher({
-    required String name,
-    required String nik,
-    required String email,
-  }) async {
-    _setLoading(true);
-    await Future.delayed(const Duration(milliseconds: 500));
-    final newTeacher = Teacher(
-      id: 'T${Random().nextInt(999).toString().padLeft(3, '0')}', // ID acak sederhana
-      name: name,
-      nik: nik,
-      email: email,
-    );
-    _dummyTeachers.add(newTeacher);
-    _teachers.add(newTeacher);
-    _setLoading(false);
-  }
-
-  // Memperbarui data guru
-  Future<void> updateTeacher({
-    required String id,
-    required String name,
-    required String nik,
-    required String email,
-  }) async {
-    _setLoading(true);
-    await Future.delayed(const Duration(milliseconds: 500));
-    final index = _teachers.indexWhere((t) => t.id == id);
-    if (index != -1) {
-      final updatedTeacher = Teacher(id: id, name: name, nik: nik, email: email);
-      _teachers[index] = updatedTeacher;
-      // Juga perbarui di dummy list
-      final dummyIndex = _dummyTeachers.indexWhere((t) => t.id == id);
-      if(dummyIndex != -1) _dummyTeachers[dummyIndex] = updatedTeacher;
-    }
-    _setLoading(false);
-  }
-
-  // Menghapus data guru
-  Future<void> deleteTeacher(String id) async {
-    _setLoading(true);
-    await Future.delayed(const Duration(milliseconds: 300));
-    _teachers.removeWhere((t) => t.id == id);
-    _dummyTeachers.removeWhere((t) => t.id == id);
-    _setLoading(false);
-  }
+  String? get error => _error;
 
   void _setLoading(bool loading) {
     _isLoading = loading;
     notifyListeners();
+  }
+
+  void _clearError() {
+    _error = null;
+  }
+
+  // Mengambil data guru dari Firestore
+  Future<void> fetchTeachers() async {
+    _setLoading(true);
+    try {
+      final snapshot = await _firestore.collection(_collectionPath).get();
+      _teachers = snapshot.docs.map((doc) => Teacher.fromFirestore(doc)).toList();
+      _clearError();
+    } catch (e) {
+      _error = 'Gagal mengambil data guru: $e';
+      if (kDebugMode) {
+        print(_error);
+      }
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // Menambah guru baru ke Firebase
+  Future<bool> addTeacher({
+    required String name,
+    required String nik,
+    required String email,
+    required String password, // Diperlukan untuk membuat akun auth
+  }) async {
+    _setLoading(true);
+    try {
+      // 1. Buat akun di Firebase Authentication
+      UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      String uid = userCredential.user!.uid;
+
+      // 2. Buat dokumen di koleksi 'users' dengan role 'teacher'
+      await _firestore.collection(_usersCollectionPath).doc(uid).set({
+        'uid': uid,
+        'email': email,
+        'role': 'teacher',
+        'name': name, // Simpan nama juga di sini untuk referensi
+      });
+
+      // 3. Buat dokumen di koleksi 'teachers'
+      final newTeacher = Teacher(id: uid, name: name, nik: nik, email: email);
+      await _firestore.collection(_collectionPath).doc(uid).set(newTeacher.toFirestore());
+
+      // 4. Tambahkan ke state lokal & perbarui UI
+      _teachers.add(newTeacher);
+      _clearError();
+      _setLoading(false);
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _error = 'Gagal membuat akun guru: ${e.message}';
+    } catch (e) {
+      _error = 'Terjadi kesalahan: $e';
+    }
+    
+    if (kDebugMode) {
+      print(_error);
+    }
+    _setLoading(false);
+    return false;
+  }
+
+  // Memperbarui data guru di Firestore
+  Future<bool> updateTeacher(Teacher teacher) async {
+    _setLoading(true);
+    try {
+      await _firestore.collection(_collectionPath).doc(teacher.id).update(teacher.toFirestore());
+      
+      // Perbarui juga nama di koleksi 'users' jika berubah
+      await _firestore.collection(_usersCollectionPath).doc(teacher.id).update({'name': teacher.name});
+
+      final index = _teachers.indexWhere((t) => t.id == teacher.id);
+      if (index != -1) {
+        _teachers[index] = teacher;
+      }
+      _clearError();
+      _setLoading(false);
+      return true;
+    } catch (e) {
+      _error = 'Gagal memperbarui data guru: $e';
+      if (kDebugMode) {
+        print(_error);
+      }
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  // Menghapus data guru dari Firebase
+  Future<bool> deleteTeacher(String teacherId) async {
+    _setLoading(true);
+    try {
+      // PENTING: Menghapus user dari Authentication adalah operasi sensitif
+      // dan memerlukan autentikasi ulang. Untuk saat ini, kita hanya hapus data dari Firestore.
+      // Implementasi penghapusan akun auth bisa ditambahkan di masa depan dengan alur yang aman.
+
+      // 1. Hapus dokumen dari koleksi 'teachers'
+      await _firestore.collection(_collectionPath).doc(teacherId).delete();
+
+      // 2. Hapus dokumen dari koleksi 'users'
+      await _firestore.collection(_usersCollectionPath).doc(teacherId).delete();
+
+      _teachers.removeWhere((t) => t.id == teacherId);
+      _clearError();
+      _setLoading(false);
+      return true;
+    } catch (e) {
+      _error = 'Gagal menghapus guru: $e';
+      if (kDebugMode) {
+        print(_error);
+      }
+      _setLoading(false);
+      return false;
+    }
   }
 }

@@ -7,7 +7,6 @@ import '../providers/teacher_provider.dart';
 
 class EditTeacherPage extends StatefulWidget {
   final Teacher teacher;
-
   const EditTeacherPage({super.key, required this.teacher});
 
   @override
@@ -15,117 +14,152 @@ class EditTeacherPage extends StatefulWidget {
 }
 
 class _EditTeacherPageState extends State<EditTeacherPage> {
-  final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
-  late TextEditingController _nikController;
-  late TextEditingController _emailController;
-
-  bool _isLoading = false;
+  late final GlobalKey<FormState> _formKey;
+  late final TextEditingController _nameController;
+  late final TextEditingController _nikController;
 
   @override
   void initState() {
     super.initState();
+    _formKey = GlobalKey<FormState>();
     _nameController = TextEditingController(text: widget.teacher.name);
     _nikController = TextEditingController(text: widget.teacher.nik);
-    _emailController = TextEditingController(text: widget.teacher.email);
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _nikController.dispose();
-    _emailController.dispose();
     super.dispose();
   }
 
-  Future<void> _updateTeacher() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
+  Future<void> _submitForm() async {
+    FocusScope.of(context).unfocus();
 
-      try {
-        await Provider.of<TeacherProvider>(context, listen: false).updateTeacher(
-          id: widget.teacher.id,
-          name: _nameController.text,
-          nik: _nikController.text,
-          email: _emailController.text,
+    if (!_formKey.currentState!.validate()) return;
+
+    final provider = context.read<TeacherProvider>();
+    final updatedTeacher = widget.teacher.copyWith(
+      name: _nameController.text.trim(),
+      nik: _nikController.text.trim(),
+    );
+
+    final success = await provider.updateTeacher(updatedTeacher);
+
+    if (mounted) {
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Data guru berhasil diperbarui!'), backgroundColor: Colors.green),
         );
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Data guru berhasil diperbarui!')),
-          );
-          context.pop();
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Gagal memperbarui data: $e')),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isLoading = false);
-        }
+        context.pop();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(provider.error ?? 'Gagal memperbarui data.'), backgroundColor: Theme.of(context).colorScheme.error),
+        );
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isLoading = context.watch<TeacherProvider>().isLoading;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Data Guru'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Nama Lengkap', prefixIcon: Icon(Icons.person_outline)),
-                validator: (value) =>
-                    value!.isEmpty ? 'Nama tidak boleh kosong' : null,
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _nikController,
-                decoration: const InputDecoration(labelText: 'Nomor Induk Kependudukan (NIK)', prefixIcon: Icon(Icons.badge_outlined)),
-                keyboardType: TextInputType.number,
-                validator: (value) =>
-                    value!.isEmpty ? 'NIK tidak boleh kosong' : null,
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
-                keyboardType: TextInputType.emailAddress,
-                validator: (value) =>
-                    value!.isEmpty || !value.contains('@')
-                        ? 'Masukkan email yang valid'
-                        : null,
-              ),
-              const SizedBox(height: 32),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      appBar: AppBar(title: const Text('Edit Guru')),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Edit Informasi Guru',
+                        style: theme.textTheme.headlineMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Perbarui detail guru di bawah ini.',
+                        style: theme.textTheme.bodyMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 32),
+                      _buildTextFormField(
+                        controller: _nameController,
+                        labelText: 'Nama Lengkap',
+                        prefixIcon: Icons.person_outline,
+                        validator: (value) => value == null || value.isEmpty ? 'Nama tidak boleh kosong' : null,
+                      ),
+                      const SizedBox(height: 20),
+                      _buildTextFormField(
+                        controller: _nikController,
+                        labelText: 'Nomor Induk Kependudukan (NIK)',
+                        prefixIcon: Icons.badge_outlined,
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) return 'NIK tidak boleh kosong';
+                          if (value.length != 16) return 'NIK harus terdiri dari 16 digit';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      // Email Field (Read-only)
+                      TextFormField(
+                        initialValue: widget.teacher.email,
+                        readOnly: true,
+                        decoration: InputDecoration(
+                          labelText: 'Alamat Email (Tidak dapat diubah)',
+                          prefixIcon: Icon(Icons.email_outlined, color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                          filled: true,
+                          fillColor: theme.colorScheme.onSurface.withOpacity(0.05),
+                          border: theme.inputDecorationTheme.border,
+                          enabledBorder: theme.inputDecorationTheme.border,
+                          focusedBorder: theme.inputDecorationTheme.border,
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      ElevatedButton.icon(
+                        icon: isLoading ? const SizedBox.shrink() : const Icon(Icons.save_as_outlined),
+                        label: isLoading
+                            ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                            : const Text('Simpan Perubahan'),
+                        onPressed: isLoading ? null : _submitForm,
+                      ),
+                    ],
+                  ),
                 ),
-                onPressed: _isLoading ? null : _updateTeacher,
-                child: _isLoading
-                    ? const SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
-                      )
-                    : const Text('SIMPAN PERUBAHAN'),
               ),
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildTextFormField({
+    required TextEditingController controller,
+    required String labelText,
+    required IconData prefixIcon,
+    String? Function(String?)? validator,
+    TextInputType? keyboardType,
+  }) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: labelText,
+        prefixIcon: Icon(prefixIcon, color: Theme.of(context).colorScheme.primary),
+      ),
+      keyboardType: keyboardType,
+      validator: validator,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
     );
   }
 }
