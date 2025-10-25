@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../admin/presentation/providers/student_provider.dart';
@@ -17,27 +18,25 @@ class _StudentHomePageState extends State<StudentHomePage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.read<StudentProvider>().students.isEmpty) {
-        context.read<StudentProvider>().fetchStudents();
+      final studentProvider = context.read<StudentProvider>();
+      if (studentProvider.students.isEmpty) {
+        studentProvider.fetchStudents();
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
+    final authProvider = context.watch<AuthProvider>();
     final studentProvider = context.watch<StudentProvider>();
     final theme = Theme.of(context);
 
-    // -- PERBAIKAN LOGIKA --
-    // Mencari data siswa yang sedang login menggunakan nama, bukan email.
     Student? currentStudent;
     if (studentProvider.students.isNotEmpty && authProvider.user?.name != null) {
       try {
-        // Mencocokkan berdasarkan nama dari authProvider dengan daftar siswa.
         currentStudent = studentProvider.students.firstWhere((s) => s.name == authProvider.user!.name);
       } catch (e) {
-        currentStudent = null; // Siswa tidak ditemukan di provider.
+        currentStudent = null;
       }
     }
 
@@ -55,7 +54,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
           IconButton(
             icon: const Icon(Icons.logout_outlined),
             tooltip: 'Logout',
-            onPressed: () => authProvider.logout(),
+            onPressed: () => context.read<AuthProvider>().logout(),
           ),
           const SizedBox(width: 8),
         ],
@@ -80,7 +79,9 @@ class _StudentHomePageState extends State<StudentHomePage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    if (currentStudent != null)
+                    if (studentProvider.isLoading && currentStudent == null)
+                      const Center(child: CircularProgressIndicator())
+                    else if (currentStudent != null)
                       Row(
                         children: [
                           _InfoChip(label: 'NIS', value: currentStudent.nis),
@@ -113,7 +114,8 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 return _DashboardCard(
                   icon: item['icon'],
                   label: item['label'],
-                  onTap: item['route'] != null ? () => context.go(item['route']) : null,
+                  // -- PERBAIKAN LINE 117 --
+                  onTap: item['route'] != null ? () => context.go(item['route'] as String) : null,
                 );
               },
             ),
@@ -155,7 +157,8 @@ class _DashboardCard extends StatelessWidget {
     final bool isEnabled = onTap != null;
 
     return Card(
-      color: isEnabled ? theme.cardColor : theme.disabledColor.withOpacity(0.1),
+      elevation: isEnabled ? 1 : 0,
+      color: isEnabled ? theme.cardColor : theme.disabledColor.withOpacity(0.05),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),

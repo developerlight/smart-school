@@ -1,5 +1,4 @@
 import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../domain/entities/student.dart';
@@ -14,6 +13,7 @@ class StudentProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
 
   Future<void> fetchStudents() async {
+    if (_isLoading) return;
     _isLoading = true;
     notifyListeners();
 
@@ -25,6 +25,17 @@ class StudentProvider with ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  // Helper untuk mencari siswa berdasarkan nama
+  Student? findStudentByName(String? name) {
+    if (name == null || _students.isEmpty) return null;
+    try {
+      return _students.firstWhere((student) => student.name.toLowerCase() == name.toLowerCase());
+    } catch (e) {
+      // firstWhere akan error jika tidak ada yang ditemukan, jadi kita tangani di sini
+      return null;
     }
   }
 
@@ -44,7 +55,7 @@ class StudentProvider with ChangeNotifier {
       });
       await fetchStudents();
     } catch (e, s) {
-      log("Error adding student", error: e, stackTrace: s);
+      log("Error adding student", error: e, stackTrace:s);
       rethrow;
     }
   }

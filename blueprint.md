@@ -1,55 +1,44 @@
 # Blueprint: Smart School Management System
 
-## 1. Overview
+## 1. Ikhtisar
 
-**Smart School Management System** adalah aplikasi mobile komprehensif yang dibangun menggunakan Flutter dan Firebase. Aplikasi ini dirancang untuk mendigitalkan dan menyederhanakan operasi sekolah dengan menyediakan platform terpusat bagi Admin, Guru, dan Siswa.
+**Smart School Management System** adalah aplikasi seluler komprehensif yang dirancang untuk menyederhanakan dan mendigitalkan manajemen sekolah. Dengan menyediakan platform terpusat untuk **Admin**, **Guru**, dan **Siswa**, aplikasi ini bertujuan untuk meningkatkan efisiensi, transparansi, dan komunikasi di lingkungan pendidikan.
 
-- **Teknologi:** Flutter (Frontend), Firebase (Backend: Auth, Firestore, Cloud Messaging).
-- **Arsitektur:** Clean Architecture dengan struktur folder berbasis fitur (*feature-first*).
-- **Tujuan:** Meningkatkan efisiensi, transparansi, dan komunikasi di lingkungan sekolah.
+- **Teknologi Utama:** Flutter (Frontend), Firebase (Backend: Auth, Firestore).
+- **Arsitektur:** Mengadopsi prinsip-prinsip Clean Architecture dengan struktur folder berbasis fitur (*feature-first*) untuk memastikan skalabilitas dan kemudahan pemeliharaan.
+- **Manajemen State:** Provider, solusi yang ringan dan kuat untuk manajemen state dan *dependency injection*.
 
-## 2. Rencana Pengembangan (Fase Saat Ini)
+## 2. Rencana & Kemajuan Saat Ini
 
-### Fase 3: Fitur Lengkap untuk Admin & Peningkatan UI/UX Global
+### Fase 4: CRUD Lengkap untuk Manajemen Kelas & Peningkatan Dasbor (Selesai)
 
-*   **Tujuan:** Menerapkan fondasi visual modern ke seluruh aplikasi dan kemudian melanjutkan dengan fitur-fitur baru.
-
-*   **Langkah Saat Ini: Peningkatan UI/UX Global**
-    1.  **Tujuan:** Memastikan semua halaman yang ada memiliki tampilan dan pengalaman pengguna yang konsisten dan modern.
-    2.  **Halaman yang akan di-upgrade:**
-        *   `LoginPage`: Tata letak, ikonografi, dan animasi yang lebih modern.
-        *   `AdminDashboardPage`: Transformasi menjadi grid kartu navigasi yang interaktif.
-        *   `AddStudentPage` & `EditStudentPage`: Penyempurnaan formulir dengan ikon dan tata letak yang lebih baik.
-        *   `TeacherHomePage` & `StudentHomePage`: Desain ulang halaman placeholder.
-
-*   **Langkah Selanjutnya:**
-    1.  **Implementasi Fitur "Manajemen Guru":**
-        *   Membuat halaman untuk menambah, melihat, mengubah, dan menghapus data guru.
-        *   Struktur akan serupa dengan modul "Manajemen Siswa" yang sudah dimodernisasi.
+*   **Tujuan:** Menyelesaikan siklus penuh *Create, Read, Update, Delete* (CRUD) untuk fitur "Manajemen Kelas" dan menyempurnakan pengalaman pengguna di halaman utama siswa.
+*   **Hasil:**
+    *   **Fitur Edit Kelas:** Admin sekarang dapat mengedit nama kelas dan menugaskan ulang wali kelas melalui halaman "Edit Kelas" yang baru.
+    *   **Fitur Hapus Kelas dengan Logika Cerdas:** Bug kritis telah diperbaiki. Menghapus kelas sekarang secara otomatis menghapus `classId` dari semua siswa yang menjadi anggota, memastikan integritas data.
+    *   **Penyempurnaan Tema Global:** Tema aplikasi, terutama untuk komponen formulir (`InputDecoration`, `Dropdown`), telah disempurnakan untuk tampilan yang lebih modern dan konsisten.
+    *   **Desain Ulang Dasbor Siswa:** Halaman utama siswa telah dirombak total menjadi dasbor yang lebih informatif, menampilkan kartu untuk informasi kelas, detail siswa, dan menu akademik yang jelas.
+    *   **Peningkatan Provider:** *Helper* baru (`findStudentByName`, `findClassById`) ditambahkan ke provider untuk meningkatkan efisiensi pengambilan data.
 
 ## 3. Fitur yang Telah Diimplementasikan
 
-### Fase 2.5: Fondasi UI/UX Modern (Selesai)
+### Fase 3: Modernisasi UI/UX & Manajemen Guru (Selesai)
 
-*   **Peningkatan UI/UX Fitur "Manajemen Siswa":**
-    *   Menambahkan paket `shimmer` dan `flutter_staggered_animations`.
-    *   Membuat widget `SkeletonCard` yang dapat digunakan kembali.
-    *   Mengganti `CircularProgressIndicator` dengan loading skeleton yang relevan.
-    *   Merancang ulang kartu siswa dengan UI yang lebih modern.
-    *   Menerapkan animasi staggered pada daftar siswa.
+*   **Manajemen Guru (CRUD Lengkap):** Admin dapat menambah, melihat, mengedit, dan menghapus data guru.
+*   **Peningkatan UI/UX Global:**
+    *   **Peningkatan Formulir:** Halaman `AddStudentPage`, `EditStudentPage`, dan halaman formulir lainnya ditingkatkan dengan ikon, tata letak yang lebih baik, dan konsistensi visual.
+    *   **Desain Ulang Dasbor Admin:** `AdminDashboardPage` diubah menjadi *grid* kartu navigasi yang interaktif dan modern.
+    *   **Pembaruan Halaman Utama:** Halaman placeholder untuk `TeacherHomePage` dan `StudentHomePage` didesain ulang.
+    *   **Animasi & Loading Skeleton:** `shimmer` dan `flutter_staggered_animations` diimplementasikan untuk memberikan umpan balik visual yang lebih baik saat data dimuat.
 
-### Fase 2: Otentikasi Nyata & Manajemen Peran (Selesai)
+### Fase 2: Otentikasi & Manajemen Peran (Selesai)
 
-*   **Koneksi Firebase Aktif:** Aplikasi terhubung sepenuhnya ke backend Firebase.
-*   **Login Sesungguhnya:** Otentikasi pengguna menggunakan Firebase Authentication.
-*   **Pengambilan Peran dari Firestore:** Peran pengguna diambil dari Firestore setelah login.
-*   **Navigasi Berbasis Peran:** Pengguna diarahkan ke dasbor yang benar sesuai dengan peran mereka.
-*   **Fungsionalitas Logout:** Pengguna dapat keluar dari aplikasi dengan aman.
+*   **Koneksi Firebase:** Aplikasi terhubung sepenuhnya ke backend Firebase.
+*   **Login & Logout Fungsional:** Pengguna dapat melakukan otentikasi melalui Firebase Authentication dan keluar dengan aman.
+*   **Navigasi Berbasis Peran:** Pengguna diarahkan secara otomatis ke dasbor yang sesuai (Admin, Guru, atau Siswa) setelah login berhasil.
 
-### Fase 1: Inisialisasi Proyek & Otentikasi (Selesai)
+### Fase 1: Inisialisasi Proyek (Selesai)
 
-*   **Struktur Proyek Profesional:** Struktur folder Clean Architecture telah dibuat.
-*   **Fondasi Aplikasi:** `main.dart` telah dikonfigurasi untuk tema, provider, dan routing awal.
-*   **Sistem Navigasi Cerdas:** `go_router` telah disiapkan dengan redirect dasar.
-*   **Halaman Login Fungsional:** UI halaman login telah dibuat.
-*   **Halaman Placeholder:** Halaman untuk Admin, Guru, dan Siswa telah dibuat.
+*   **Struktur Proyek Profesional:** Fondasi proyek dibangun menggunakan Clean Architecture.
+*   **Konfigurasi Inti:** `main.dart` dikonfigurasi dengan tema, provider, dan sistem navigasi `go_router`.
+*   **Halaman Awal:** Halaman login dan dasbor placeholder untuk setiap peran telah dibuat.

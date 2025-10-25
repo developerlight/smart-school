@@ -4,10 +4,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
 import 'src/core/router/app_router.dart';
-import 'src/core/theme/app_theme.dart'; // Impor tema baru
+import 'src/core/theme/app_theme.dart';
 import 'src/features/auth/presentation/providers/auth_provider.dart';
 import 'src/features/admin/presentation/providers/student_provider.dart';
 import 'src/features/admin/presentation/providers/teacher_provider.dart';
+import 'src/features/admin/presentation/providers/class_provider.dart'; // Impor ClassProvider
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +21,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => StudentProvider()),
         ChangeNotifierProvider(create: (_) => TeacherProvider()),
+        ChangeNotifierProvider(create: (_) => ClassProvider()), // Daftarkan ClassProvider
       ],
       child: const MyApp(),
     ),
@@ -36,11 +38,9 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp.router(
       title: 'Smart School Management',
-      // Terapkan tema baru
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system, // Otomatis mengikuti tema sistem (terang/gelap)
-
+      themeMode: ThemeMode.system,
       routerConfig: appRouter.router,
       debugShowCheckedModeBanner: false,
     );

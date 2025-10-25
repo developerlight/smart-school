@@ -1,32 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-// Entitas
 import '../../features/admin/domain/entities/student.dart';
 import '../../features/admin/domain/entities/teacher.dart';
-
-// Provider
+import '../../features/admin/domain/entities/class.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
-
-// Halaman-halaman
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
 import '../../features/admin/presentation/pages/admin_home_page.dart';
-
-// Manajemen Siswa
 import '../../features/admin/presentation/pages/student_list_page.dart';
 import '../../features/admin/presentation/pages/add_student_page.dart';
 import '../../features/admin/presentation/pages/edit_student_page.dart';
-
-// Manajemen Guru
 import '../../features/admin/presentation/pages/teacher_list_page.dart';
 import '../../features/admin/presentation/pages/add_teacher_page.dart';
 import '../../features/admin/presentation/pages/edit_teacher_page.dart';
-
-// Halaman Home Role-based
+import '../../features/admin/presentation/pages/class_list_page.dart';
+import '../../features/admin/presentation/pages/add_class_page.dart';
+import '../../features/admin/presentation/pages/edit_class_page.dart';
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
 import '../../features/teacher/presentation/pages/teacher_main_page.dart';
-import '../../features/teacher/presentation/pages/teacher_student_list_page.dart'; // Impor halaman baru
+import '../../features/teacher/presentation/pages/teacher_student_list_page.dart';
 import '../../features/student/presentation/pages/student_home_page.dart';
 import '../../features/student/presentation/pages/student_main_page.dart';
 
@@ -36,120 +29,138 @@ class AppRouter {
 
   AppRouter(this.authProvider);
 
-  late final GoRouter router = GoRouter(
+  GoRouter get router => _router;
+
+  late final GoRouter _router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     refreshListenable: authProvider,
-    initialLocation: '/',
+    initialLocation: '/', 
     routes: <RouteBase>[
       GoRoute(
         path: '/',
+        name: 'login',
         builder: (context, state) => const LoginPage(),
       ),
-      // Admin Shell Route
+      // ADMIN
       ShellRoute(
-        builder: (context, state, child) {
-          return AdminHomePage(child: child);
-        },
+        builder: (context, state, child) => AdminHomePage(child: child),
         routes: [
           GoRoute(
-            path: '/admin',
-            builder: (context, state) => const AdminDashboardPage(),
+              path: '/admin', builder: (context, state) => const AdminDashboardPage()),
+          _buildAdminCrudRoute(
+            basePath: '/admin/manage-students',
+            listView: const StudentListPage(),
+            addView: const AddStudentPage(),
+            editViewBuilder: (state) {
+              final student = state.extra as Student?;
+              return student != null
+                  ? EditStudentPage(student: student)
+                  : const _ErrorPage(message: 'Data siswa tidak ditemukan.');
+            },
           ),
-          GoRoute(
-            path: '/admin/manage-students',
-            builder: (context, state) => const StudentListPage(),
-            routes: [
-              GoRoute(
-                path: 'add',
-                parentNavigatorKey: _rootNavigatorKey,
-                builder: (context, state) => const AddStudentPage(),
-              ),
-              GoRoute(
-                path: 'edit/:studentId',
-                parentNavigatorKey: _rootNavigatorKey,
-                builder: (context, state) {
-                  final student = state.extra as Student?;
-                  if (student != null) {
-                    return EditStudentPage(student: student);
-                  } else {
-                    return const Scaffold(body: Center(child: Text('Error: Data siswa tidak ditemukan.')));
-                  }
-                },
-              ),
-            ],
+          _buildAdminCrudRoute(
+            basePath: '/admin/manage-teachers',
+            listView: const TeacherListPage(),
+            addView: const AddTeacherPage(),
+            editViewBuilder: (state) {
+              final teacher = state.extra as Teacher?;
+              return teacher != null
+                  ? EditTeacherPage(teacher: teacher)
+                  : const _ErrorPage(message: 'Data guru tidak ditemukan.');
+            },
           ),
-          GoRoute(
-            path: '/admin/manage-teachers',
-            builder: (context, state) => const TeacherListPage(),
-            routes: [
-              GoRoute(
-                path: 'add',
-                parentNavigatorKey: _rootNavigatorKey,
-                builder: (context, state) => const AddTeacherPage(),
-              ),
-              GoRoute(
-                path: 'edit/:teacherId',
-                parentNavigatorKey: _rootNavigatorKey,
-                builder: (context, state) {
-                  final teacher = state.extra as Teacher?;
-                  if (teacher != null) {
-                    return EditTeacherPage(teacher: teacher);
-                  } else {
-                    return const Scaffold(body: Center(child: Text('Error: Data guru tidak ditemukan.')));
-                  }
-                },
-              ),
-            ],
+          _buildAdminCrudRoute(
+            basePath: '/admin/manage-classes',
+            listView: const ClassListPage(),
+            addView: const AddClassPage(),
+            editViewBuilder: (state) {
+              final classData = state.extra as Class?;
+              return classData != null
+                  ? EditClassPage(currentClass: classData)
+                  : const _ErrorPage(message: 'Data kelas tidak ditemukan.');
+            },
           ),
         ],
       ),
-      // Teacher Shell Route
+      // TEACHER
       ShellRoute(
-        builder: (context, state, child) {
-          return TeacherMainPage(child: child);
-        },
+        builder: (context, state, child) => TeacherMainPage(child: child),
         routes: [
-          GoRoute(
-            path: '/teacher',
-            builder: (context, state) => const TeacherHomePage(),
-          ),
-          GoRoute(
-            path: '/teacher/students',
-            builder: (context, state) => const TeacherStudentListPage(), // Gunakan halaman baru
-          ),
+          GoRoute(path: '/teacher', builder: (context, state) => const TeacherHomePage()),
+          GoRoute(path: '/teacher/students', builder: (context, state) => const TeacherStudentListPage()),
         ],
       ),
-      // Student Shell Route
+      // STUDENT
       ShellRoute(
-        builder: (context, state, child) {
-          return StudentMainPage(child: child);
-        },
+        builder: (context, state, child) => StudentMainPage(child: child),
         routes: [
-          GoRoute(
-            path: '/student',
-            builder: (context, state) => const StudentHomePage(),
-          ),
+          GoRoute(path: '/student', builder: (context, state) => const StudentHomePage()),
         ],
       ),
     ],
-    redirect: (context, state) {
-      final loggedIn = authProvider.isLoggedIn;
-      final location = state.matchedLocation;
-
-      if (!loggedIn && location != '/') return '/';
-      if (loggedIn && location == '/') {
-        switch (authProvider.user?.role) {
-          case 'admin':
-            return '/admin';
-          case 'teacher':
-            return '/teacher';
-          case 'student':
-            return '/student';
-          default:
-            return '/student';
-        }
-      }
-      return null;
-    },
+    redirect: _redirectLogic,
   );
+
+  GoRoute _buildAdminCrudRoute({
+    required String basePath,
+    required Widget listView,
+    required Widget addView,
+    required Widget Function(GoRouterState) editViewBuilder,
+  }) {
+    return GoRoute(
+      path: basePath,
+      builder: (context, state) => listView,
+      routes: [
+        GoRoute(
+          path: 'add',
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (context, state) => addView,
+        ),
+        GoRoute(
+          path: 'edit',
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (context, state) => editViewBuilder(state),
+        ),
+      ],
+    );
+  }
+
+  String? _redirectLogic(BuildContext context, GoRouterState state) {
+    final loggedIn = authProvider.isLoggedIn;
+    final userRole = authProvider.user?.role;
+    final location = state.matchedLocation;
+
+    // Jika belum login dan tidak di halaman login, redirect ke login
+    if (!loggedIn && location != '/') return '/';
+
+    // Jika sudah login dan berada di halaman login, redirect ke dasbor sesuai peran
+    if (loggedIn && location == '/') {
+      switch (userRole) {
+        case 'admin': return '/admin';
+        case 'teacher': return '/teacher';
+        case 'student': return '/student';
+        default: return '/teacher'; // Fallback
+      }
+    }
+
+    // Proteksi rute admin
+    if (loggedIn && userRole != 'admin' && location.startsWith('/admin')) {
+      return '/'; // Redirect ke halaman login jika bukan admin mencoba akses
+    }
+
+    return null; // Tidak perlu redirect
+  }
+}
+
+class _ErrorPage extends StatelessWidget {
+  final String message;
+  const _ErrorPage({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Error')),
+      body: Center(child: Text(message)),
+    );
+  }
 }
