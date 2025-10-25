@@ -4,9 +4,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
 import 'src/core/router/app_router.dart';
+import 'src/core/theme/app_theme.dart'; // Impor tema baru
 import 'src/features/auth/presentation/providers/auth_provider.dart';
 import 'src/features/admin/presentation/providers/student_provider.dart';
-import 'src/features/admin/presentation/providers/teacher_provider.dart'; // 1. Import TeacherProvider
+import 'src/features/admin/presentation/providers/teacher_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +19,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => StudentProvider()),
-        ChangeNotifierProvider(create: (_) => TeacherProvider()), // 2. Tambahkan TeacherProvider
+        ChangeNotifierProvider(create: (_) => TeacherProvider()),
       ],
       child: const MyApp(),
     ),
@@ -30,40 +31,16 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dapatkan authProvider untuk diteruskan ke router
     final authProvider = context.watch<AuthProvider>();
     final appRouter = AppRouter(authProvider);
 
     return MaterialApp.router(
       title: 'Smart School Management',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF005AC1)),
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF5F7FA),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF005AC1),
-          foregroundColor: Colors.white,
-          elevation: 2,
-          iconTheme: IconThemeData(color: Colors.white),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF005AC1),
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
-          filled: true,
-          fillColor: Colors.white,
-        ),
-      ),
+      // Terapkan tema baru
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.system, // Otomatis mengikuti tema sistem (terang/gelap)
+
       routerConfig: appRouter.router,
       debugShowCheckedModeBanner: false,
     );

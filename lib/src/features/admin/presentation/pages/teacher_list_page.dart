@@ -5,7 +5,7 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 import '../providers/teacher_provider.dart';
 import '../../domain/entities/teacher.dart';
-import '../../../../shared/widgets/skeleton_card.dart'; // Path diperbaiki
+import '../../../../shared/widgets/skeleton_card.dart';
 
 class TeacherListPage extends StatefulWidget {
   const TeacherListPage({super.key});
@@ -19,142 +19,158 @@ class _TeacherListPageState extends State<TeacherListPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Gunakan listen: false jika hanya memanggil metode
-      Provider.of<TeacherProvider>(context, listen: false).fetchTeachers();
+      if (context.read<TeacherProvider>().teachers.isEmpty) {
+        context.read<TeacherProvider>().fetchTeachers();
+      }
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Manajemen Guru'),
-      ),
-      body: Consumer<TeacherProvider>(
-        builder: (context, provider, child) {
-          if (provider.isLoading && provider.teachers.isEmpty) {
-            return _buildLoadingSkeleton();
-          }
-
-          if (provider.teachers.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.school_outlined, size: 80, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text('Belum ada data guru.', style: TextStyle(fontSize: 18)),
-                ],
-              ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () => provider.fetchTeachers(),
-            child: AnimationLimiter(
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16.0),
-                itemCount: provider.teachers.length,
-                itemBuilder: (context, index) {
-                  final teacher = provider.teachers[index];
-                  return AnimationConfiguration.staggeredList(
-                    position: index,
-                    duration: const Duration(milliseconds: 375),
-                    child: SlideAnimation(
-                      verticalOffset: 50.0,
-                      child: FadeInAnimation(
-                        child: _TeacherCard(teacher: teacher),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          );
-        },
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/admin/manage-teachers/add'),
-        label: const Text('Tambah Guru'),
-        icon: const Icon(Icons.add),
-      ),
-    );
-  }
-
-  Widget _buildLoadingSkeleton() {
-    return ListView.builder(
-      itemCount: 5,
-      padding: const EdgeInsets.all(16.0),
-      itemBuilder: (context, index) => const SkeletonCard(),
-    );
-  }
-}
-
-class _TeacherCard extends StatelessWidget {
-  final Teacher teacher;
-
-  const _TeacherCard({required this.teacher});
-
-  void _showDeleteConfirmation(BuildContext context, TeacherProvider provider) {
-    showDialog(
+  Future<void> _showDeleteConfirmationDialog(TeacherProvider provider, Teacher teacher) async {
+    final theme = Theme.of(context);
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (BuildContext ctx) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text('Konfirmasi Hapus'),
-          content: Text('Apakah Anda yakin ingin menghapus data guru bernama ${teacher.name}?'),
+          content: Text('Yakin ingin menghapus data guru ${teacher.name}?'),
           actions: <Widget>[
             TextButton(
               child: const Text('Batal'),
-              onPressed: () => Navigator.of(ctx).pop(),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
             ),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: theme.colorScheme.error),
               child: const Text('Hapus'),
-              onPressed: () {
-                provider.deleteTeacher(teacher.id);
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Data ${teacher.name} berhasil dihapus.')),
-                );
-              },
+              onPressed: () => Navigator.of(dialogContext).pop(true),
             ),
           ],
         );
       },
     );
+
+    if (confirmed == true) {
+      await provider.deleteTeacher(teacher.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Data guru ${teacher.name} berhasil dihapus.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<TeacherProvider>();
-    return Card(
-      elevation: 4,
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        leading: CircleAvatar(
-          backgroundColor: Colors.teal.withAlpha(26),
-          child: const Icon(Icons.school_outlined, color: Colors.teal),
+    final provider = context.watch<TeacherProvider>();
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Manajemen Guru'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline, size: 28),
+            tooltip: 'Tambah Guru',
+            onPressed: () => context.go('/admin/manage-teachers/add'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchTeachers(),
+        child: _buildBody(provider, theme),
+      ),
+    );
+  }
+
+  Widget _buildBody(TeacherProvider provider, ThemeData theme) {
+    if (provider.isLoading && provider.teachers.isEmpty) {
+      return AnimationLimiter(
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16.0),
+          itemCount: 8,
+          itemBuilder: (context, index) {
+            return AnimationConfiguration.staggeredList(
+              position: index,
+              duration: const Duration(milliseconds: 375),
+              child: const SlideAnimation(
+                verticalOffset: 50.0,
+                child: FadeInAnimation(child: SkeletonCard()),
+              ),
+            );
+          },
         ),
-        title: Text(teacher.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text('NIK: ${teacher.nik}\nEmail: ${teacher.email}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+      );
+    }
+
+    if (provider.teachers.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, color: Colors.blueAccent),
-              tooltip: 'Edit',
-              onPressed: () => context.go('/admin/manage-teachers/edit/${teacher.id}', extra: teacher),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-              tooltip: 'Hapus',
-              onPressed: () => _showDeleteConfirmation(context, provider),
+            Icon(Icons.school_outlined, size: 80, color: theme.colorScheme.secondary.withOpacity(0.5)),
+            const SizedBox(height: 16),
+            Text('Belum Ada Data Guru', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+              'Tekan tombol + untuk menambahkan guru baru.',
+              style: theme.textTheme.bodyMedium,
             ),
           ],
         ),
-        isThreeLine: true,
+      );
+    }
+
+    return AnimationLimiter(
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16.0),
+        itemCount: provider.teachers.length,
+        itemBuilder: (context, index) {
+          final teacher = provider.teachers[index];
+          return AnimationConfiguration.staggeredList(
+            position: index,
+            duration: const Duration(milliseconds: 375),
+            child: SlideAnimation(
+              verticalOffset: 50.0,
+              child: FadeInAnimation(
+                child: _buildTeacherCard(teacher, provider, theme),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTeacherCard(Teacher teacher, TeacherProvider provider, ThemeData theme) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16.0),
+      child: InkWell(
+        onTap: () => context.go('/admin/manage-teachers/edit/${teacher.id}', extra: teacher),
+        borderRadius: BorderRadius.circular(12.0),
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: ListTile(
+            leading: CircleAvatar(
+              radius: 28,
+              backgroundColor: theme.colorScheme.secondaryContainer,
+              child: Icon(
+                Icons.school_outlined,
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+            title: Text(teacher.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('NIK: ${teacher.nik}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: IconButton(
+              icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+              tooltip: 'Hapus',
+              onPressed: () => _showDeleteConfirmationDialog(provider, teacher),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -25,7 +25,8 @@ import '../../features/admin/presentation/pages/edit_teacher_page.dart';
 
 // Halaman Home Role-based
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
-import '../../features/teacher/presentation/pages/teacher_main_page.dart'; // Impor TeacherMainPage
+import '../../features/teacher/presentation/pages/teacher_main_page.dart';
+import '../../features/teacher/presentation/pages/teacher_student_list_page.dart'; // Impor halaman baru
 import '../../features/student/presentation/pages/student_home_page.dart';
 import '../../features/student/presentation/pages/student_main_page.dart';
 
@@ -114,7 +115,7 @@ class AppRouter {
           ),
           GoRoute(
             path: '/teacher/students',
-            builder: (context, state) => const StudentListPage(), // Reuse StudentListPage
+            builder: (context, state) => const TeacherStudentListPage(), // Gunakan halaman baru
           ),
         ],
       ),
