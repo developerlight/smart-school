@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../domain/entities/student.dart';
@@ -18,8 +20,8 @@ class StudentProvider with ChangeNotifier {
     try {
       final snapshot = await _firestore.collection('students').orderBy('name').get();
       _students = snapshot.docs.map((doc) => Student.fromFirestore(doc)).toList();
-    } catch (e) {
-      print("Error fetching students: $e");
+    } catch (e, s) {
+      log("Error fetching students", error: e, stackTrace: s);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -41,8 +43,8 @@ class StudentProvider with ChangeNotifier {
         'createdAt': FieldValue.serverTimestamp(),
       });
       await fetchStudents();
-    } catch (e) {
-      print("Error adding student: $e");
+    } catch (e, s) {
+      log("Error adding student", error: e, stackTrace: s);
       rethrow;
     }
   }
@@ -62,8 +64,8 @@ class StudentProvider with ChangeNotifier {
         'studentClass': studentClass,
       });
       await fetchStudents();
-    } catch (e) {
-      print("Error updating student: $e");
+    } catch (e, s) {
+      log("Error updating student", error: e, stackTrace: s);
       rethrow;
     }
   }
@@ -72,8 +74,8 @@ class StudentProvider with ChangeNotifier {
     try {
       await _firestore.collection('students').doc(id).delete();
       await fetchStudents();
-    } catch (e) {
-      print("Error deleting student: $e");
+    } catch (e, s) {
+      log("Error deleting student", error: e, stackTrace: s);
       rethrow;
     }
   }

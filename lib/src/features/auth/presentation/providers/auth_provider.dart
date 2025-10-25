@@ -12,19 +12,22 @@ class AuthProvider with ChangeNotifier {
   User? get user => _user;
   bool get isLoggedIn => _user != null;
 
+  bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
   AuthProvider() {
-    // Dengar perubahan status otentikasi
     _firebaseAuth.authStateChanges().listen(_onAuthStateChanged);
   }
 
-  // Fungsi untuk menangani perubahan status otentikasi
   Future<void> _onAuthStateChanged(fb_auth.User? firebaseUser) async {
+    _isLoading = true;
+    notifyListeners();
     if (firebaseUser == null) {
       _user = null;
     } else {
-      // Jika user sudah login, fetch data dari Firestore
       await _fetchUserFromFirestore(firebaseUser.uid);
     }
+    _isLoading = false;
     notifyListeners();
   }
 
@@ -35,18 +38,20 @@ class AuthProvider with ChangeNotifier {
         _user = User.fromFirestore(doc);
       }
     } catch (e) {
-      // Handle error, misalnya user auth ada tapi data di firestore tidak ada
       _user = null;
     }
   }
 
   Future<void> login(String email, String password) async {
+    _isLoading = true;
+    notifyListeners();
     try {
       await _firebaseAuth.signInWithEmailAndPassword(email: email, password: password);
-      // AuthStateChanges akan menangani sisanya
     } catch (e) {
-      // Melempar exception agar bisa ditangkap di UI
       throw Exception('Login Gagal: Periksa kembali email dan password Anda.');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 

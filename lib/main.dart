@@ -5,7 +5,8 @@ import 'firebase_options.dart';
 
 import 'src/core/router/app_router.dart';
 import 'src/features/auth/presentation/providers/auth_provider.dart';
-import 'src/features/admin/presentation/providers/student_provider.dart'; // 1. Import StudentProvider
+import 'src/features/admin/presentation/providers/student_provider.dart';
+import 'src/features/admin/presentation/providers/teacher_provider.dart'; // 1. Import TeacherProvider
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,8 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => StudentProvider()), // 2. Tambahkan StudentProvider di sini
+        ChangeNotifierProvider(create: (_) => StudentProvider()),
+        ChangeNotifierProvider(create: (_) => TeacherProvider()), // 2. Tambahkan TeacherProvider
       ],
       child: const MyApp(),
     ),

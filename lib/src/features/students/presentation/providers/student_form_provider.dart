@@ -10,7 +10,7 @@ class StudentFormProvider with ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  Future<void> submitForm(BuildContext context) async {
+  Future<String?> submitForm() async {
     if (formKey.currentState!.validate()) {
       _setLoading(true);
 
@@ -21,19 +21,14 @@ class StudentFormProvider with ChangeNotifier {
           'email': emailController.text,
           'createdAt': FieldValue.serverTimestamp(),
         });
-
-        // Kembali ke halaman sebelumnya setelah berhasil
-        Navigator.of(context).pop();
-
+        return null;
       } catch (e) {
-        // Tampilkan error jika gagal
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menyimpan data: $e')),
-        );
+        return 'Gagal menyimpan data: $e';
       } finally {
         _setLoading(false);
       }
     }
+    return 'Form tidak valid';
   }
 
   void _setLoading(bool value) {

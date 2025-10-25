@@ -1,44 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
-import '../../features/auth/domain/entities/user.dart' as app_user;
-import '../../features/auth/presentation/pages/login_page.dart';
-import '../../features/auth/presentation/providers/auth_provider.dart';
+// Entitas
 import '../../features/admin/domain/entities/student.dart';
+import '../../features/admin/domain/entities/teacher.dart';
+
+// Provider
+import '../../features/auth/presentation/providers/auth_provider.dart';
+
+// Halaman-halaman
+import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
+// Manajemen Siswa
 import '../../features/admin/presentation/pages/student_list_page.dart';
 import '../../features/admin/presentation/pages/add_student_page.dart';
 import '../../features/admin/presentation/pages/edit_student_page.dart';
+// Manajemen Guru
+import '../../features/admin/presentation/pages/teacher_list_page.dart';
+import '../../features/admin/presentation/pages/add_teacher_page.dart';
+import '../../features/admin/presentation/pages/edit_teacher_page.dart';
 
-// Halaman Placeholder
-class TeacherHomePage extends StatelessWidget {
-  const TeacherHomePage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-          title: const Text('Teacher Dashboard'),
-          actions: [IconButton(icon: const Icon(Icons.logout), onPressed: () => context.read<AuthProvider>().logout())]),
-      body: const Center(child: Text('Selamat Datang, Guru')),
-    );
-  }
-}
+// Halaman Home Role-based
+import '../../features/teacher/presentation/pages/teacher_home_page.dart';
+import '../../features/student/presentation/pages/student_home_page.dart';
 
-class StudentHomePage extends StatelessWidget {
-  const StudentHomePage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-          title: const Text('Student Dashboard'),
-          actions: [IconButton(icon: const Icon(Icons.logout), onPressed: () => context.read<AuthProvider>().logout())]),
-      body: const Center(child: Text('Selamat Datang, Siswa')),
-    );
-  }
-}
 
-// Konfigurasi Router
 class AppRouter {
   final AuthProvider authProvider;
   AppRouter(this.authProvider);
@@ -55,7 +41,7 @@ class AppRouter {
         path: '/admin',
         builder: (context, state) => const AdminDashboardPage(),
         routes: [
-          // PERBAIKAN: Struktur rute sederhana kembali
+          // Rute Manajemen Siswa
           GoRoute(
             path: 'manage-students',
             builder: (context, state) => const StudentListPage(),
@@ -71,15 +57,33 @@ class AppRouter {
                   if (student != null) {
                     return EditStudentPage(student: student);
                   } else {
-                    return const Scaffold(
-                      body: Center(
-                        child: Text('Error: Data siswa tidak ditemukan.'),
-                      ),
-                    );
+                    return const Scaffold(body: Center(child: Text('Error: Data siswa tidak ditemukan.')));
                   }
                 },
               ),
             ],
+          ),
+          // Rute Manajemen Guru
+          GoRoute(
+            path: 'manage-teachers',
+            builder: (context, state) => const TeacherListPage(),
+            routes: [
+               GoRoute(
+                path: 'add',
+                builder: (context, state) => const AddTeacherPage(),
+              ),
+              GoRoute(
+                path: 'edit/:teacherId',
+                builder: (context, state) {
+                  final teacher = state.extra as Teacher?;
+                  if (teacher != null) {
+                    return EditTeacherPage(teacher: teacher);
+                  } else {
+                    return const Scaffold(body: Center(child: Text('Error: Data guru tidak ditemukan.')));
+                  }
+                },
+              ),
+            ]
           ),
         ],
       ),

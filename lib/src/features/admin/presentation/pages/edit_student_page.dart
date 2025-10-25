@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:go_router/go_router.dart'; // Import go_router
+import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/student.dart';
 import '../providers/student_provider.dart';
@@ -58,7 +58,6 @@ class _EditStudentPageState extends State<EditStudentPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Data siswa berhasil diperbarui!')),
           );
-          // PERBAIKAN: Gunakan context.pop() dari go_router
           context.pop();
         }
       } catch (e) {
@@ -82,7 +81,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
         title: const Text('Edit Data Siswa'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(24.0),
         child: Form(
           key: _formKey,
           child: Column(
@@ -90,40 +89,48 @@ class _EditStudentPageState extends State<EditStudentPage> {
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Nama Lengkap'),
+                decoration: const InputDecoration(labelText: 'Nama Lengkap', prefixIcon: Icon(Icons.person_outline)),
                 validator: (value) =>
                     value!.isEmpty ? 'Nama tidak boleh kosong' : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _nisController,
-                decoration: const InputDecoration(labelText: 'Nomor Induk Siswa (NIS)'),
+                decoration: const InputDecoration(labelText: 'Nomor Induk Siswa (NIS)', prefixIcon: Icon(Icons.numbers_outlined)),
                 validator: (value) =>
                     value!.isEmpty ? 'NIS tidak boleh kosong' : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) =>
                     value!.isEmpty || !value.contains('@')
                         ? 'Masukkan email yang valid'
                         : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextFormField(
                 controller: _classController,
-                decoration: const InputDecoration(labelText: 'Kelas'),
+                decoration: const InputDecoration(labelText: 'Kelas', prefixIcon: Icon(Icons.school_outlined)),
                 validator: (value) =>
                     value!.isEmpty ? 'Kelas tidak boleh kosong' : null,
               ),
               const SizedBox(height: 32),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
                 onPressed: _isLoading ? null : _updateStudent,
                 child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Simpan Perubahan'),
+                    ? const SizedBox(
+                        height: 24,
+                        width: 24,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
+                      )
+                    : const Text('SIMPAN PERUBAHAN'),
               ),
             ],
           ),
