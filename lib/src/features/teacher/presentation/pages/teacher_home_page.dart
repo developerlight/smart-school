@@ -28,18 +28,18 @@ class TeacherHomePage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.school_outlined, size: 100, color: Colors.grey[400]),
+              Icon(Icons.school_outlined, size: 100, color: Theme.of(context).colorScheme.primary.withOpacity(0.7)),
               const SizedBox(height: 24),
               Text(
                 'Selamat Datang, ${user?.name ?? 'Guru'}',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               Text(
-                'Fitur khusus untuk guru, seperti manajemen kelas dan penilaian, akan segera tersedia di sini.',
+                'Manfaatkan fitur-fitur yang dirancang untuk mendukung pengajaran Anda. Lihat daftar siswa dan kelola kelas dengan mudah.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
               ),
             ],
           ),

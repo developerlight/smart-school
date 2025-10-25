@@ -11,7 +11,7 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 // Halaman-halaman
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
-import '../../features/admin/presentation/pages/admin_home_page.dart'; // Impor AdminHomePage
+import '../../features/admin/presentation/pages/admin_home_page.dart';
 
 // Manajemen Siswa
 import '../../features/admin/presentation/pages/student_list_page.dart';
@@ -25,7 +25,9 @@ import '../../features/admin/presentation/pages/edit_teacher_page.dart';
 
 // Halaman Home Role-based
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
+import '../../features/teacher/presentation/pages/teacher_main_page.dart'; // Impor TeacherMainPage
 import '../../features/student/presentation/pages/student_home_page.dart';
+import '../../features/student/presentation/pages/student_main_page.dart';
 
 class AppRouter {
   final AuthProvider authProvider;
@@ -42,6 +44,7 @@ class AppRouter {
         path: '/',
         builder: (context, state) => const LoginPage(),
       ),
+      // Admin Shell Route
       ShellRoute(
         builder: (context, state, child) {
           return AdminHomePage(child: child);
@@ -99,13 +102,33 @@ class AppRouter {
           ),
         ],
       ),
-      GoRoute(
-        path: '/teacher',
-        builder: (context, state) => const TeacherHomePage(),
+      // Teacher Shell Route
+      ShellRoute(
+        builder: (context, state, child) {
+          return TeacherMainPage(child: child);
+        },
+        routes: [
+          GoRoute(
+            path: '/teacher',
+            builder: (context, state) => const TeacherHomePage(),
+          ),
+          GoRoute(
+            path: '/teacher/students',
+            builder: (context, state) => const StudentListPage(), // Reuse StudentListPage
+          ),
+        ],
       ),
-      GoRoute(
-        path: '/student',
-        builder: (context, state) => const StudentHomePage(),
+      // Student Shell Route
+      ShellRoute(
+        builder: (context, state, child) {
+          return StudentMainPage(child: child);
+        },
+        routes: [
+          GoRoute(
+            path: '/student',
+            builder: (context, state) => const StudentHomePage(),
+          ),
+        ],
       ),
     ],
     redirect: (context, state) {
