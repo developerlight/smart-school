@@ -11,10 +11,13 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 // Halaman-halaman
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
+import '../../features/admin/presentation/pages/admin_home_page.dart'; // Impor AdminHomePage
+
 // Manajemen Siswa
 import '../../features/admin/presentation/pages/student_list_page.dart';
 import '../../features/admin/presentation/pages/add_student_page.dart';
 import '../../features/admin/presentation/pages/edit_student_page.dart';
+
 // Manajemen Guru
 import '../../features/admin/presentation/pages/teacher_list_page.dart';
 import '../../features/admin/presentation/pages/add_teacher_page.dart';
@@ -24,12 +27,14 @@ import '../../features/admin/presentation/pages/edit_teacher_page.dart';
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
 import '../../features/student/presentation/pages/student_home_page.dart';
 
-
 class AppRouter {
   final AuthProvider authProvider;
+  final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
+
   AppRouter(this.authProvider);
 
   late final GoRouter router = GoRouter(
+    navigatorKey: _rootNavigatorKey,
     refreshListenable: authProvider,
     initialLocation: '/',
     routes: <RouteBase>[
@@ -37,21 +42,27 @@ class AppRouter {
         path: '/',
         builder: (context, state) => const LoginPage(),
       ),
-      GoRoute(
-        path: '/admin',
-        builder: (context, state) => const AdminDashboardPage(),
+      ShellRoute(
+        builder: (context, state, child) {
+          return AdminHomePage(child: child);
+        },
         routes: [
-          // Rute Manajemen Siswa
           GoRoute(
-            path: 'manage-students',
+            path: '/admin',
+            builder: (context, state) => const AdminDashboardPage(),
+          ),
+          GoRoute(
+            path: '/admin/manage-students',
             builder: (context, state) => const StudentListPage(),
             routes: [
               GoRoute(
                 path: 'add',
+                parentNavigatorKey: _rootNavigatorKey,
                 builder: (context, state) => const AddStudentPage(),
               ),
               GoRoute(
                 path: 'edit/:studentId',
+                parentNavigatorKey: _rootNavigatorKey,
                 builder: (context, state) {
                   final student = state.extra as Student?;
                   if (student != null) {
@@ -63,17 +74,18 @@ class AppRouter {
               ),
             ],
           ),
-          // Rute Manajemen Guru
           GoRoute(
-            path: 'manage-teachers',
+            path: '/admin/manage-teachers',
             builder: (context, state) => const TeacherListPage(),
             routes: [
-               GoRoute(
+              GoRoute(
                 path: 'add',
+                parentNavigatorKey: _rootNavigatorKey,
                 builder: (context, state) => const AddTeacherPage(),
               ),
               GoRoute(
                 path: 'edit/:teacherId',
+                parentNavigatorKey: _rootNavigatorKey,
                 builder: (context, state) {
                   final teacher = state.extra as Teacher?;
                   if (teacher != null) {
@@ -83,7 +95,7 @@ class AppRouter {
                   }
                 },
               ),
-            ]
+            ],
           ),
         ],
       ),
