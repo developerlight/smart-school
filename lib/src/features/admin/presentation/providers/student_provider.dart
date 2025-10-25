@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../domain/entities/student.dart';
+
+class StudentProvider with ChangeNotifier {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  List<Student> _students = [];
+  List<Student> get students => _students;
+
+  bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
+  Future<void> fetchStudents() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final snapshot = await _firestore.collection('students').orderBy('name').get();
+      _students = snapshot.docs.map((doc) => Student.fromFirestore(doc)).toList();
+    } catch (e) {
+      print("Error fetching students: $e");
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> addStudent({
+    required String name,
+    required String nis,
+    required String email,
+    required String studentClass,
+  }) async {
+    try {
+      await _firestore.collection('students').add({
+        'name': name,
+        'nis': nis,
+        'email': email,
+        'studentClass': studentClass,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await fetchStudents();
+    } catch (e) {
+      print("Error adding student: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> updateStudent({
+    required String id,
+    required String name,
+    required String nis,
+    required String email,
+    required String studentClass,
+  }) async {
+    try {
+      await _firestore.collection('students').doc(id).update({
+        'name': name,
+        'nis': nis,
+        'email': email,
+        'studentClass': studentClass,
+      });
+      await fetchStudents();
+    } catch (e) {
+      print("Error updating student: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> deleteStudent(String id) async {
+    try {
+      await _firestore.collection('students').doc(id).delete();
+      await fetchStudents();
+    } catch (e) {
+      print("Error deleting student: $e");
+      rethrow;
+    }
+  }
+}
