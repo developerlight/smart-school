@@ -15,7 +15,6 @@ class ClassListPage extends StatefulWidget {
 }
 
 class _ClassListPageState extends State<ClassListPage> {
-  // State untuk melacak item mana yang sedang dihapus
   String? _deletingClassId;
 
   @override
@@ -26,8 +25,14 @@ class _ClassListPageState extends State<ClassListPage> {
     });
   }
 
+  // Navigasi ke halaman detail kelas
+  void _navigateToDetailPage(String classId) {
+    context.go('/admin/manage-classes/$classId');
+  }
+
+  // Navigasi ke halaman edit kelas
   void _navigateToEditPage(Class classData) {
-    context.go('/admin/manage-classes/edit/${classData.id}', extra: classData);
+    context.go('/admin/manage-classes/edit', extra: classData);
   }
 
   Future<void> _showDeleteConfirmationDialog(Class classData) async {
@@ -65,15 +70,10 @@ class _ClassListPageState extends State<ClassListPage> {
       final scaffoldMessenger = ScaffoldMessenger.of(context);
 
       if (mounted) {
-        if (success) {
-          scaffoldMessenger.showSnackBar(
-            SnackBar(content: Text('Kelas "${classData.name}" berhasil dihapus.')),
-          );
-        } else {
-          scaffoldMessenger.showSnackBar(
-            SnackBar(content: Text(provider.error ?? 'Gagal menghapus kelas.')),
-          );
-        }
+        scaffoldMessenger.showSnackBar(SnackBar(
+          content: Text(success ? 'Kelas "${classData.name}" berhasil dihapus.' : provider.error ?? 'Gagal menghapus kelas.'),
+          backgroundColor: success ? Colors.green : theme.colorScheme.error,
+        ));
         setState(() => _deletingClassId = null);
       }
     }
@@ -154,9 +154,7 @@ class _ClassListPageState extends State<ClassListPage> {
             duration: const Duration(milliseconds: 400), 
             child: SlideAnimation(
               verticalOffset: 70.0, 
-              child: FadeInAnimation(
-                child: _buildClassCard(classData, theme)
-              )
+              child: FadeInAnimation(child: _buildClassCard(classData, theme))
             )
           );
         },
@@ -172,7 +170,8 @@ class _ClassListPageState extends State<ClassListPage> {
         children: [
           InkWell(
             borderRadius: BorderRadius.circular(16.0),
-            onTap: () => _navigateToEditPage(classData),
+            // -- PERUBAHAN AKSI ONTAP --
+            onTap: () => _navigateToDetailPage(classData.id),
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -211,7 +210,6 @@ class _ClassListPageState extends State<ClassListPage> {
               ),
             ),
           ),
-          // Overlay loading saat item dihapus
           if (isBeingDeleted)
             Positioned.fill(
               child: Container(

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +18,7 @@ import '../../features/admin/presentation/pages/edit_teacher_page.dart';
 import '../../features/admin/presentation/pages/class_list_page.dart';
 import '../../features/admin/presentation/pages/add_class_page.dart';
 import '../../features/admin/presentation/pages/edit_class_page.dart';
+import '../../features/admin/presentation/pages/class_details_page.dart'; // Impor halaman baru
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
 import '../../features/teacher/presentation/pages/teacher_main_page.dart';
 import '../../features/teacher/presentation/pages/teacher_student_list_page.dart';
@@ -69,16 +71,38 @@ class AppRouter {
                   : const _ErrorPage(message: 'Data guru tidak ditemukan.');
             },
           ),
-          _buildAdminCrudRoute(
-            basePath: '/admin/manage-classes',
-            listView: const ClassListPage(),
-            addView: const AddClassPage(),
-            editViewBuilder: (state) {
-              final classData = state.extra as Class?;
-              return classData != null
-                  ? EditClassPage(currentClass: classData)
-                  : const _ErrorPage(message: 'Data kelas tidak ditemukan.');
-            },
+          // Rute Manajemen Kelas dengan Detail
+          GoRoute(
+            path: '/admin/manage-classes',
+            builder: (context, state) => const ClassListPage(),
+            routes: [
+              GoRoute(
+                path: 'add',
+                parentNavigatorKey: _rootNavigatorKey,
+                builder: (context, state) => const AddClassPage(),
+              ),
+              GoRoute(
+                path: 'edit',
+                parentNavigatorKey: _rootNavigatorKey,
+                builder: (context, state) {
+                  final classData = state.extra as Class?;
+                  return classData != null
+                      ? EditClassPage(currentClass: classData)
+                      : const _ErrorPage(message: 'Data kelas tidak ditemukan.');
+                },
+              ),
+              // -- RUTE BARU UNTUK DETAIL KELAS --
+              GoRoute(
+                path: ':classId', // Menggunakan path parameter
+                pageBuilder: (context, state) {
+                  final classId = state.pathParameters['classId']!;
+                  return CupertinoPage(
+                    child: ClassDetailsPage(classId: classId),
+                    title: 'Detail Kelas',
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -101,6 +125,7 @@ class AppRouter {
     redirect: _redirectLogic,
   );
 
+  // Helper untuk rute CRUD (tidak perlu diubah)
   GoRoute _buildAdminCrudRoute({
     required String basePath,
     required Widget listView,
@@ -130,25 +155,22 @@ class AppRouter {
     final userRole = authProvider.user?.role;
     final location = state.matchedLocation;
 
-    // Jika belum login dan tidak di halaman login, redirect ke login
     if (!loggedIn && location != '/') return '/';
 
-    // Jika sudah login dan berada di halaman login, redirect ke dasbor sesuai peran
     if (loggedIn && location == '/') {
       switch (userRole) {
         case 'admin': return '/admin';
         case 'teacher': return '/teacher';
         case 'student': return '/student';
-        default: return '/teacher'; // Fallback
+        default: return '/teacher';
       }
     }
 
-    // Proteksi rute admin
     if (loggedIn && userRole != 'admin' && location.startsWith('/admin')) {
-      return '/'; // Redirect ke halaman login jika bukan admin mencoba akses
+      return '/';
     }
 
-    return null; // Tidak perlu redirect
+    return null;
   }
 }
 

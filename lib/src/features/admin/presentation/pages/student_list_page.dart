@@ -5,7 +5,9 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 import '../../domain/entities/student.dart';
 import '../providers/student_provider.dart';
+import '../providers/class_provider.dart'; // Import ClassProvider
 import '../../../../shared/widgets/skeleton_card.dart';
+import '../../../../shared/widgets/empty_state_widget.dart';
 
 class StudentListPage extends StatefulWidget {
   const StudentListPage({super.key});
@@ -15,19 +17,29 @@ class StudentListPage extends StatefulWidget {
 }
 
 class _StudentListPageState extends State<StudentListPage> {
+
+  late Future<void> _dataFuture;
+
   @override
   void initState() {
     super.initState();
-    // Pindahkan pemanggilan fetch ke post-frame callback
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Hanya fetch jika daftar kosong untuk menghindari fetch berulang
-      if (context.read<StudentProvider>().students.isEmpty) {
-        context.read<StudentProvider>().fetchStudents();
-      }
+    _dataFuture = _fetchAllData();
+  }
+
+  Future<void> _fetchAllData() async {
+    // Fetch all necessary data in parallel
+    await Future.wait([
+      context.read<StudentProvider>().fetchStudents(),
+      context.read<ClassProvider>().fetchClasses(),
+    ]);
+  }
+
+  void _refreshData() {
+    setState(() {
+      _dataFuture = _fetchAllData();
     });
   }
 
-  // Dialog konfirmasi hapus dengan gaya yang lebih baik
   Future<void> _showDeleteConfirmationDialog(StudentProvider provider, Student student) async {
     final theme = Theme.of(context);
     final confirmed = await showDialog<bool>(
@@ -43,7 +55,7 @@ class _StudentListPageState extends State<StudentListPage> {
               onPressed: () => Navigator.of(dialogContext).pop(false),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: theme.colorScheme.error),
+              style: ElevatedButton.styleFrom(backgroundColor: theme.colorScheme.error, foregroundColor: theme.colorScheme.onError),
               child: const Text('Hapus'),
               onPressed: () => Navigator.of(dialogContext).pop(true),
             ),
@@ -52,13 +64,13 @@ class _StudentListPageState extends State<StudentListPage> {
       },
     );
 
-    if (confirmed == true) {
-      await provider.deleteStudent(student.id);
+    if (confirmed == true && mounted) {
+      final success = await provider.deleteStudent(student.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Data siswa ${student.name} berhasil dihapus.'),
-            behavior: SnackBarBehavior.floating,
+            content: Text(success ? 'Data siswa berhasil dihapus.' : provider.error ?? 'Gagal menghapus data.'),
+            backgroundColor: success ? Colors.green : theme.colorScheme.error,
           ),
         );
       }
@@ -67,9 +79,6 @@ class _StudentListPageState extends State<StudentListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<StudentProvider>();
-    final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Siswa'),
@@ -83,68 +92,55 @@ class _StudentListPageState extends State<StudentListPage> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => provider.fetchStudents(),
-        child: _buildBody(provider, theme),
+        onRefresh: () async => _refreshData(),
+        child: FutureBuilder(
+          future: _dataFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return _buildLoadingSkeleton();
+            }
+            if (snapshot.hasError) {
+              return Center(child: Text('Gagal memuat data: ${snapshot.error}'));
+            }
+            return _buildStudentListView();
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildBody(StudentProvider provider, ThemeData theme) {
-    // Tampilkan skeleton loading jika sedang memuat dan daftar masih kosong
-    if (provider.isLoading && provider.students.isEmpty) {
-      return AnimationLimiter(
-        child: ListView.builder(
-          padding: const EdgeInsets.all(16.0),
-          itemCount: 8,
-          itemBuilder: (context, index) {
-            return AnimationConfiguration.staggeredList(
-              position: index,
-              duration: const Duration(milliseconds: 375),
-              child: const SlideAnimation(
-                verticalOffset: 50.0,
-                child: FadeInAnimation(
-                  child: SkeletonCard(),
-                ),
-              ),
-            );
-          },
-        ),
+  Widget _buildLoadingSkeleton() {
+    return ListView.builder(
+      padding: const EdgeInsets.all(16.0),
+      itemCount: 8,
+      itemBuilder: (context, index) => const SkeletonCard(height: 90),
+    );
+  }
+
+  Widget _buildStudentListView() {
+    final studentProvider = context.watch<StudentProvider>();
+    
+    if (studentProvider.students.isEmpty) {
+      return const EmptyStateWidget(
+        icon: Icons.people_outline,
+        message: 'Belum Ada Data Siswa',
+        details: 'Tekan tombol + untuk menambahkan siswa baru.',
       );
     }
 
-    // Tampilkan pesan jika daftar kosong
-    if (provider.students.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.people_outline, size: 80, color: theme.colorScheme.secondary.withOpacity(0.5)),
-            const SizedBox(height: 16),
-            Text('Belum Ada Data Siswa', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(
-              'Tekan tombol + untuk menambahkan siswa baru.',
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Tampilkan daftar siswa
     return AnimationLimiter(
       child: ListView.builder(
         padding: const EdgeInsets.all(16.0),
-        itemCount: provider.students.length,
+        itemCount: studentProvider.students.length,
         itemBuilder: (context, index) {
-          final student = provider.students[index];
+          final student = studentProvider.students[index];
           return AnimationConfiguration.staggeredList(
             position: index,
             duration: const Duration(milliseconds: 375),
             child: SlideAnimation(
               verticalOffset: 50.0,
               child: FadeInAnimation(
-                child: _buildStudentCard(student, provider, theme),
+                child: _buildStudentCard(student, studentProvider, Theme.of(context)),
               ),
             ),
           );
@@ -153,8 +149,12 @@ class _StudentListPageState extends State<StudentListPage> {
     );
   }
 
-  // Widget untuk Card siswa dengan gaya baru
-  Widget _buildStudentCard(Student student, StudentProvider provider, ThemeData theme) {
+  Widget _buildStudentCard(Student student, StudentProvider studentProvider, ThemeData theme) {
+    // -- PERBAIKAN: Menggunakan ClassProvider untuk mendapatkan nama kelas --
+    final classProvider = context.watch<ClassProvider>();
+    final studentClass = student.classId != null ? classProvider.findClassById(student.classId!) : null;
+    final className = studentClass?.name ?? 'Tanpa Kelas';
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16.0),
       child: InkWell(
@@ -174,12 +174,12 @@ class _StudentListPageState extends State<StudentListPage> {
                 ),
               ),
             ),
-            title: Text(student.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('NIS: ${student.nis} | Kelas: ${student.studentClass}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('NIS: ${student.nis} | Kelas: $className', maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: IconButton(
               icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
               tooltip: 'Hapus',
-              onPressed: () => _showDeleteConfirmationDialog(provider, student),
+              onPressed: () => _showDeleteConfirmationDialog(studentProvider, student),
             ),
           ),
         ),

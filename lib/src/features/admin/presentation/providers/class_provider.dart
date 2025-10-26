@@ -1,9 +1,9 @@
+import 'dart:async';
 import 'dart:developer';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/entities/class.dart';
-import '../../domain/entities/student.dart';
 
 class ClassProvider with ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -18,7 +18,7 @@ class ClassProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  // Ambil semua data kelas
+  // --- OPERASI CRUD DASAR ---
   Future<void> fetchClasses() async {
     if (_isLoading) return;
     _setLoading(true);
@@ -27,128 +27,127 @@ class ClassProvider with ChangeNotifier {
       _classes = snapshot.docs.map((doc) => Class.fromMap(doc.id, doc.data())).toList();
       _setError(null);
     } catch (e, s) {
-      final errorMessage = 'Gagal mengambil data kelas: $e';
-      log(errorMessage, error: e, stackTrace: s);
-      _setError(errorMessage);
+      _handleError('Gagal mengambil data kelas: $e', s, e);
     } finally {
       _setLoading(false);
     }
   }
 
-  // Tambah kelas baru
   Future<bool> addClass(Class newClass) async {
-    _setLoading(true);
     try {
       await _firestore.collection(_collectionPath).add(newClass.toMap());
       await fetchClasses();
       return true;
     } catch (e, s) {
-      final errorMessage = 'Gagal menambahkan kelas: $e';
-      log(errorMessage, error: e, stackTrace: s);
-      _setError(errorMessage);
-      _setLoading(false);
+      _handleError('Gagal menambahkan kelas: $e', s, e);
       return false;
     }
   }
 
-  // Perbarui data kelas
   Future<bool> updateClass(Class updatedClass) async {
-    _setLoading(true);
     try {
       await _firestore.collection(_collectionPath).doc(updatedClass.id).update(updatedClass.toMap());
       await fetchClasses();
       return true;
     } catch (e, s) {
-      final errorMessage = 'Gagal memperbarui kelas: $e';
-      log(errorMessage, error: e, stackTrace: s);
-      _setError(errorMessage);
-      _setLoading(false);
+      _handleError('Gagal memperbarui kelas: $e', s, e);
       return false;
     }
   }
 
-  // --- PERBAIKAN LOGIKA DELETE ---
   Future<bool> deleteClass(String classId) async {
-    _setLoading(true);
     try {
       final classRef = _firestore.collection(_collectionPath).doc(classId);
       final classDoc = await classRef.get();
-
-      if (!classDoc.exists) {
-        throw Exception("Kelas tidak ditemukan.");
-      }
+      if (!classDoc.exists) throw Exception("Kelas tidak ditemukan.");
 
       final studentIds = List<String>.from(classDoc.data()?['studentIds'] ?? []);
-
       WriteBatch batch = _firestore.batch();
 
-      // 1. Hapus referensi kelas dari setiap siswa
       if (studentIds.isNotEmpty) {
-        final studentsQuery = await _firestore.collection(_studentsCollectionPath)
-            .where(FieldPath.documentId, whereIn: studentIds)
-            .get();
-            
+        final studentsQuery = await _firestore.collection(_studentsCollectionPath).where(FieldPath.documentId, whereIn: studentIds).get();
         for (final studentDoc in studentsQuery.docs) {
-          batch.update(studentDoc.reference, {'classId': FieldValue.delete()});
+          batch.update(studentDoc.reference, {'classId': null});
         }
       }
 
-      // 2. Hapus dokumen kelas itu sendiri
       batch.delete(classRef);
-
       await batch.commit();
-      
-      // Hapus kelas dari daftar lokal untuk pembaruan UI instan
       _classes.removeWhere((c) => c.id == classId);
-      _setError(null);
-      _setLoading(false);
       notifyListeners();
-
       return true;
-
     } catch (e, s) {
-      final errorMessage = 'Gagal menghapus kelas: $e';
-      log(errorMessage, error: e, stackTrace: s);
-      _setError(errorMessage);
-      _setLoading(false);
+      _handleError('Gagal menghapus kelas: $e', s, e);
       return false;
     }
   }
 
-  // --- MANAJEMEN SISWA ---
-  Future<void> addStudentToClass(String classId, Student student) async {
+  // --- MANAJEMEN SISWA DI KELAS ---
+  Future<bool> addStudentsToClass(String classId, List<String> studentIds) async {
     try {
-      await _firestore.collection(_collectionPath).doc(classId).update({
-        'studentIds': FieldValue.arrayUnion([student.id])
-      });
-      await _firestore.collection(_studentsCollectionPath).doc(student.id).update({'classId': classId});
-      await fetchClasses(); // Refresh state
+      WriteBatch batch = _firestore.batch();
+      final classRef = _firestore.collection(_collectionPath).doc(classId);
+      batch.update(classRef, {'studentIds': FieldValue.arrayUnion(studentIds)});
+      for (final studentId in studentIds) {
+        final studentRef = _firestore.collection(_studentsCollectionPath).doc(studentId);
+        batch.update(studentRef, {'classId': classId});
+      }
+      await batch.commit();
+      await fetchClasses();
+      return true;
     } catch (e, s) {
-      log('Gagal menambahkan siswa ke kelas', error: e, stackTrace: s);
-      rethrow; // Lemparkan kembali agar UI bisa menangani
+      _handleError('Gagal menambahkan siswa: $e', s, e);
+      return false;
     }
   }
 
-  Future<void> removeStudentFromClass(String classId, Student student) async {
+  Future<bool> removeStudentFromClass(String classId, String studentId) async {
     try {
-      await _firestore.collection(_collectionPath).doc(classId).update({
-        'studentIds': FieldValue.arrayRemove([student.id])
-      });
-      await _firestore.collection(_studentsCollectionPath).doc(student.id).update({'classId': FieldValue.delete()});
-      await fetchClasses(); // Refresh state
+      WriteBatch batch = _firestore.batch();
+      final classRef = _firestore.collection(_collectionPath).doc(classId);
+      final studentRef = _firestore.collection(_studentsCollectionPath).doc(studentId);
+      batch.update(classRef, {'studentIds': FieldValue.arrayRemove([studentId])});
+      batch.update(studentRef, {'classId': null});
+      await batch.commit();
+      await fetchClasses();
+      return true;
     } catch (e, s) {
-      log('Gagal menghapus siswa dari kelas', error: e, stackTrace: s);
-      rethrow;
+      _handleError('Gagal mengeluarkan siswa: $e', s, e);
+      return false;
     }
   }
 
-  Future<List<Student>> getUnassignedStudents() async {
+  // --- FUNGSI PENGAMBILAN DATA SPESIFIK ---
+  Class? findClassById(String id) {
     try {
-      final snapshot = await _firestore.collection(_studentsCollectionPath).where('classId', isNull: true).get();
-      return snapshot.docs.map((doc) => Student.fromFirestore(doc)).toList();
+      return _classes.firstWhere((c) => c.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Stream<Class?> getStreamedClassById(String id) {
+    return _firestore.collection(_collectionPath).doc(id).snapshots().map((snapshot) {
+      if (snapshot.exists && snapshot.data() != null) {
+        return Class.fromMap(snapshot.id, snapshot.data()!);
+      }
+      return null;
+    }).handleError((e, s) {
+      _handleError('Gagal mengambil data kelas secara real-time: $e', s, e);
+    });
+  }
+
+  Future<Class?> getClassByHomeroomTeacher(String teacherId) async {
+    try {
+      final querySnapshot = await _firestore.collection(_collectionPath).where('homeroomTeacherId', isEqualTo: teacherId).limit(1).get();
+      if (querySnapshot.docs.isNotEmpty) {
+        final doc = querySnapshot.docs.first;
+        return Class.fromMap(doc.id, doc.data());
+      }
+      return null;
     } catch (e, s) {
-      log('Gagal mendapatkan siswa yang belum punya kelas', error: e, stackTrace: s);
-      return [];
+      _handleError('Gagal mengambil data kelas guru: $e', s, e);
+      return null;
     }
   }
 
@@ -160,6 +159,13 @@ class ClassProvider with ChangeNotifier {
   }
 
   void _setError(String? message) {
+    if (_error == message) return;
     _error = message;
+    notifyListeners();
+  }
+  
+  void _handleError(String message, StackTrace stackTrace, Object error) {
+    log(message, stackTrace: stackTrace, error: error);
+    _setError(message);
   }
 }

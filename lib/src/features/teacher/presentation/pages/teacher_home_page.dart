@@ -1,22 +1,52 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/domain/entities/user.dart';
+import '../../../admin/presentation/providers/class_provider.dart';
+import '../../../admin/presentation/providers/student_provider.dart';
+import '../../../admin/domain/entities/class.dart';
+import '../../../admin/domain/entities/student.dart';
+import '../../../../shared/widgets/empty_state_widget.dart';
+import '../../../../shared/widgets/skeleton_card.dart';
 
-class TeacherHomePage extends StatelessWidget {
+class TeacherHomePage extends StatefulWidget {
   const TeacherHomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final user = context.read<AuthProvider>().user;
-    final theme = Theme.of(context);
+  State<TeacherHomePage> createState() => _TeacherHomePageState();
+}
 
-    final List<Map<String, dynamic>> menuItems = [
-      {'icon': Icons.people_alt_outlined, 'label': 'Lihat Daftar Siswa', 'route': '/teacher/students'},
-      {'icon': Icons.assignment_turned_in_outlined, 'label': 'Input Nilai', 'route': null},
-      {'icon': Icons.schedule_outlined, 'label': 'Jadwal Mengajar', 'route': null},
-    ];
+class _TeacherHomePageState extends State<TeacherHomePage> {
+  late Future<void> _classDataFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _classDataFuture = _loadInitialData();
+  }
+
+  Future<void> _loadInitialData() async {
+    final user = context.read<AuthProvider>().user;
+    if (user != null) {
+      final classProvider = context.read<ClassProvider>();
+      // Hanya fetch data kelas wali, data siswa akan di-handle oleh StreamBuilder
+      await classProvider.getClassByHomeroomTeacher(user.uid);
+    }
+  }
+
+  Future<void> _refreshData() async {
+    setState(() {
+      _classDataFuture = _loadInitialData();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+    final user = authProvider.user;
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -25,118 +55,202 @@ class TeacherHomePage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.logout_outlined),
             tooltip: 'Logout',
-            onPressed: () => context.read<AuthProvider>().logout(),
+            onPressed: () => authProvider.logout(),
           ),
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header Sambutan
-            Card(
-              color: theme.colorScheme.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Row(
-                  children: [
-                    Icon(Icons.school, size: 40, color: theme.colorScheme.onPrimaryContainer),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Selamat Datang, ${user?.name ?? 'Guru'}',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Akses cepat untuk manajemen pengajaran Anda.',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer.withOpacity(0.8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
+      body: RefreshIndicator(
+        onRefresh: _refreshData,
+        child: FutureBuilder<void>(
+          future: _classDataFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return _buildLoadingState();
+            }
+            if (snapshot.hasError) {
+              return const Center(child: Text('Terjadi kesalahan saat memuat data kelas.'));
+            }
 
-            // Menu Aksi
-            Text('Menu Utama', style: theme.textTheme.headlineSmall),
+            final homeroomClass = context.watch<ClassProvider>().homeroomClass;
+
+            if (homeroomClass == null) {
+              return const EmptyStateWidget(
+                icon: Icons.class_outlined,
+                message: 'Anda Belum Menjadi Wali Kelas',
+                details: 'Saat ini Anda belum ditugaskan sebagai wali kelas. Hubungi admin untuk informasi lebih lanjut.',
+              );
+            }
+
+            return _buildDashboard(context, user, homeroomClass, theme);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return ListView(
+      padding: const EdgeInsets.all(16.0),
+      children: const [
+        SkeletonCard(),
+        SizedBox(height: 24),
+        SkeletonCard(),
+        SizedBox(height: 24),
+        SkeletonCard(),
+        SizedBox(height: 16),
+        SkeletonCard(),
+        SkeletonCard(),
+      ],
+    );
+  }
+
+  Widget _buildDashboard(BuildContext context, User? user, Class homeroomClass, ThemeData theme) {
+    final studentProvider = context.read<StudentProvider>();
+
+    // -- PERBAIKAN: StreamBuilder dipusatkan di sini --
+    return StreamBuilder<List<Student>>(
+      stream: studentProvider.getStudentsByClassIdStream(homeroomClass.id),
+      builder: (context, snapshot) {
+        final students = snapshot.data ?? [];
+        
+        Widget studentContent;
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          studentContent = _buildStudentListSkeleton();
+        } else if (snapshot.hasError) {
+          studentContent = const Center(child: Text('Gagal memuat daftar siswa.'));
+        } else {
+          studentContent = _buildStudentList(context, students);
+        }
+
+        return ListView(
+          padding: const EdgeInsets.all(16.0),
+          children: [
+            _buildWelcomeHeader(user?.name, theme),
+            const SizedBox(height: 24),
+            _buildClassInfoCard(homeroomClass, students.length, theme), // Pass student count
+            const SizedBox(height: 24),
+            Text('Daftar Siswa Kelas ${homeroomClass.name}', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 16),
-            GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16.0,
-                mainAxisSpacing: 16.0,
-                childAspectRatio: 1.2,
+            studentContent, // Pass student list
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildWelcomeHeader(String? teacherName, ThemeData theme) {
+    return Card(
+      color: theme.colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Row(
+          children: [
+            Icon(Icons.school, size: 40, color: theme.colorScheme.onPrimaryContainer),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Selamat Datang, ${teacherName ?? 'Guru'}',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Dasbor wali kelas Anda sudah siap.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer.withOpacity(0.8),
+                    ),
+                  ),
+                ],
               ),
-              itemCount: menuItems.length,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, index) {
-                final item = menuItems[index];
-                return _DashboardCard(
-                  icon: item['icon'],
-                  label: item['label'],
-                  onTap: item['route'] != null ? () => context.go(item['route']) : null,
-                );
-              },
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _DashboardCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  const _DashboardCard({required this.icon, required this.label, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final bool isEnabled = onTap != null;
-
+  // -- PERBAIKAN: Menerima studentCount sebagai parameter --
+  Widget _buildClassInfoCard(Class homeroomClass, int studentCount, ThemeData theme) {
     return Card(
-      color: isEnabled ? theme.cardColor : theme.disabledColor.withOpacity(0.1),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12.0),
+      elevation: 2.0,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              icon,
-              size: 40,
-              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.4),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withOpacity(0.6),
-              ),
-            ),
+            Text('Kelas Wali Anda', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(homeroomClass.name, style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Icon(Icons.group, color: theme.colorScheme.secondary, size: 20),
+                const SizedBox(width: 8),
+                Text('$studentCount Siswa Terdaftar', style: theme.textTheme.bodyLarge),
+              ],
+            )
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStudentListSkeleton() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: const [
+        SkeletonCard(),
+        SizedBox(height: 10),
+        SkeletonCard(),
+        SizedBox(height: 10),
+        SkeletonCard(),
+      ],
+    );
+  }
+
+  // -- PERBAIKAN: Menerima List<Student> dan menghapus StreamBuilder --
+  Widget _buildStudentList(BuildContext context, List<Student> students) {
+    if (students.isEmpty) {
+      return const EmptyStateWidget(message: 'Belum Ada Siswa', details: 'Kelas ini belum memiliki siswa.');
+    }
+
+    return AnimationLimiter(
+      child: ListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: students.length,
+        itemBuilder: (context, index) {
+          final student = students[index];
+          return AnimationConfiguration.staggeredList(
+            position: index,
+            duration: const Duration(milliseconds: 375),
+            child: SlideAnimation(
+              verticalOffset: 50.0,
+              child: FadeInAnimation(child: _buildStudentTile(student, context)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStudentTile(Student student, BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10.0),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: theme.colorScheme.secondaryContainer,
+          child: Text(student.name.isNotEmpty ? student.name[0].toUpperCase() : '', style: TextStyle(fontWeight: FontWeight.bold, color: theme.colorScheme.onSecondaryContainer)),
+        ),
+        title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('NIS: ${student.nis}'),
       ),
     );
   }

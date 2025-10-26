@@ -10,35 +10,52 @@
 
 ## 2. Rencana & Kemajuan Saat Ini
 
-### Fase 4: CRUD Lengkap untuk Manajemen Kelas & Peningkatan Dasbor (Selesai)
+### Fase 8: Finalisasi & Penyerahan Proyek
 
-*   **Tujuan:** Menyelesaikan siklus penuh *Create, Read, Update, Delete* (CRUD) untuk fitur "Manajemen Kelas" dan menyempurnakan pengalaman pengguna di halaman utama siswa.
-*   **Hasil:**
-    *   **Fitur Edit Kelas:** Admin sekarang dapat mengedit nama kelas dan menugaskan ulang wali kelas melalui halaman "Edit Kelas" yang baru.
-    *   **Fitur Hapus Kelas dengan Logika Cerdas:** Bug kritis telah diperbaiki. Menghapus kelas sekarang secara otomatis menghapus `classId` dari semua siswa yang menjadi anggota, memastikan integritas data.
-    *   **Penyempurnaan Tema Global:** Tema aplikasi, terutama untuk komponen formulir (`InputDecoration`, `Dropdown`), telah disempurnakan untuk tampilan yang lebih modern dan konsisten.
-    *   **Desain Ulang Dasbor Siswa:** Halaman utama siswa telah dirombak total menjadi dasbor yang lebih informatif, menampilkan kartu untuk informasi kelas, detail siswa, dan menu akademik yang jelas.
-    *   **Peningkatan Provider:** *Helper* baru (`findStudentByName`, `findClassById`) ditambahkan ke provider untuk meningkatkan efisiensi pengambilan data.
+*   **Tujuan:** Menyelesaikan siklus pengembangan dengan membersihkan kode, memoles UI, dan membuat dokumentasi akhir. Ini akan memastikan proyek berada dalam kondisi yang sangat baik, mudah dipahami, dan siap untuk pengembangan di masa depan atau diserahkan kepada tim lain.
+*   **Rencana Aksi:**
+    1.  **Pembersihan Kode & Refactoring:** Meninjau kembali seluruh basis kode untuk menghapus kode yang tidak terpakai, memperbaiki inkonsistensi, dan melakukan refactoring kecil untuk meningkatkan keterbacaan dan efisiensi.
+    2.  **Pemolesan UI Akhir:** Melakukan peninjauan visual menyeluruh pada setiap halaman untuk memastikan konsistensi tema, tata letak, dan pengalaman pengguna yang mulus di seluruh aplikasi.
+    3.  **Pembuatan Dokumentasi Proyek (`README.md`):** Membuat file `README.md` yang komprehensif di root proyek, yang menjelaskan tujuan proyek, fitur-fitur utama, struktur folder, dan cara menjalankan aplikasi secara lokal.
+    4.  **Finalisasi Blueprint:** Memastikan dokumen `blueprint.md` ini sepenuhnya mencerminkan semua fitur yang telah diimplementasikan dan berfungsi sebagai catatan historis pengembangan yang akurat.
 
 ## 3. Fitur yang Telah Diimplementasikan
 
+### Fase 7: Dasbor Siswa yang Lebih Informatif (Selesai)
+
+*   **Hasil:**
+    *   **Dasbor Siswa Dinamis:** `StudentHomePage` diubah menjadi dasbor yang sepenuhnya dinamis, menampilkan data siswa, kelas, dan wali kelas secara *real-time* dari Firestore.
+    *   **Provider Real-time:** Fungsi `getStreamedClassById` ditambahkan untuk memastikan data kelas di dasbor siswa selalu sinkron dengan backend.
+    *   **Pengalaman Pengguna Cerdas:** Aplikasi secara cerdas menangani kasus di mana siswa belum ditugaskan ke kelas, memberikan umpan balik yang jelas.
+
+### Fase 6: Dasbor Guru Fungsional (Selesai)
+
+*   **Hasil:**
+    *   **Dasbor Guru Dinamis:** `TeacherHomePage` dirombak total menjadi dasbor fungsional yang menampilkan data kelas dan daftar siswa secara *real-time* untuk guru yang menjadi wali kelas.
+
+### Fase 5: Manajemen Siswa di Dalam Kelas (Selesai)
+
+*   **Hasil:**
+    *   **Halaman Detail Kelas & Manajemen Siswa:** Dibuat halaman `ClassDetailsPage` yang memungkinkan admin untuk menambah dan mengeluarkan siswa dari kelas menggunakan operasi *batch writes* yang aman.
+
+### Fase 4: CRUD Lengkap untuk Manajemen Kelas & Peningkatan Dasbor (Selesai)
+
+*   **Hasil:**
+    *   **Fitur Edit & Hapus Kelas:** Siklus CRUD untuk kelas diselesaikan, dengan logika cerdas untuk menjaga integritas data siswa.
+    *   **Desain Ulang Dasbor Siswa (Statis):** Halaman utama siswa dirombak menjadi dasbor informatif (desain awal, belum terhubung data).
+
 ### Fase 3: Modernisasi UI/UX & Manajemen Guru (Selesai)
 
-*   **Manajemen Guru (CRUD Lengkap):** Admin dapat menambah, melihat, mengedit, dan menghapus data guru.
-*   **Peningkatan UI/UX Global:**
-    *   **Peningkatan Formulir:** Halaman `AddStudentPage`, `EditStudentPage`, dan halaman formulir lainnya ditingkatkan dengan ikon, tata letak yang lebih baik, dan konsistensi visual.
-    *   **Desain Ulang Dasbor Admin:** `AdminDashboardPage` diubah menjadi *grid* kartu navigasi yang interaktif dan modern.
-    *   **Pembaruan Halaman Utama:** Halaman placeholder untuk `TeacherHomePage` dan `StudentHomePage` didesain ulang.
-    *   **Animasi & Loading Skeleton:** `shimmer` dan `flutter_staggered_animations` diimplementasikan untuk memberikan umpan balik visual yang lebih baik saat data dimuat.
+*   **Hasil:**
+    *   **Manajemen Guru (CRUD Lengkap):** Admin dapat menambah, melihat, mengedit, dan menghapus data guru.
+    *   **Peningkatan UI/UX Global:** Dasbor admin dan halaman formulir didesain ulang. Animasi dan *loading skeleton* diimplementasikan.
 
 ### Fase 2: Otentikasi & Manajemen Peran (Selesai)
 
-*   **Koneksi Firebase:** Aplikasi terhubung sepenuhnya ke backend Firebase.
-*   **Login & Logout Fungsional:** Pengguna dapat melakukan otentikasi melalui Firebase Authentication dan keluar dengan aman.
-*   **Navigasi Berbasis Peran:** Pengguna diarahkan secara otomatis ke dasbor yang sesuai (Admin, Guru, atau Siswa) setelah login berhasil.
+*   **Hasil:**
+    *   **Login & Logout Fungsional:** Otentikasi pengguna melalui Firebase dan navigasi berbasis peran (Admin, Guru, Siswa).
 
 ### Fase 1: Inisialisasi Proyek (Selesai)
 
-*   **Struktur Proyek Profesional:** Fondasi proyek dibangun menggunakan Clean Architecture.
-*   **Konfigurasi Inti:** `main.dart` dikonfigurasi dengan tema, provider, dan sistem navigasi `go_router`.
-*   **Halaman Awal:** Halaman login dan dasbor placeholder untuk setiap peran telah dibuat.
+*   **Hasil:**
+    *   **Struktur Proyek Profesional:** Fondasi proyek dibangun dengan Clean Architecture, `go_router`, dan `provider`.

@@ -6,7 +6,7 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/student_provider.dart';
 import '../providers/teacher_provider.dart';
-import '../providers/class_provider.dart'; // Impor ClassProvider
+import '../providers/class_provider.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -16,31 +16,30 @@ class AdminDashboardPage extends StatefulWidget {
 }
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
+  late Future<void> _dataFuture;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Panggil semua data yang diperlukan untuk dasbor
-      context.read<StudentProvider>().fetchStudents();
-      context.read<TeacherProvider>().fetchTeachers();
-      context.read<ClassProvider>().fetchClasses(); // Ambil data kelas
+    _dataFuture = _fetchAllData();
+  }
+
+  Future<void> _fetchAllData() async {
+    await Future.wait([
+      context.read<StudentProvider>().fetchStudents(),
+      context.read<TeacherProvider>().fetchTeachers(),
+      context.read<ClassProvider>().fetchClasses(),
+    ]);
+  }
+
+  void _refreshData() {
+    setState(() {
+      _dataFuture = _fetchAllData();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final studentCount = context.watch<StudentProvider>().students.length;
-    final teacherCount = context.watch<TeacherProvider>().teachers.length;
-    final classCount = context.watch<ClassProvider>().classes.length; // Dapatkan jumlah kelas
-
-    final List<Map<String, dynamic>> menuItems = [
-      {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
-      {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
-      {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'}, // Aktifkan rute
-      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
-    ];
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dasbor Admin'),
@@ -53,78 +52,113 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          // Refresh semua data saat pull-to-refresh
-          await context.read<StudentProvider>().fetchStudents();
-          await context.read<TeacherProvider>().fetchTeachers();
-          await context.read<ClassProvider>().fetchClasses();
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Ringkasan', style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 16),
-              // Kartu Statistik
-              GridView.count(
-                crossAxisCount: 2, // Default 2 kolom
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 16.0,
-                crossAxisSpacing: 16.0,
-                childAspectRatio: 2.5,
+      body: FutureBuilder(
+        future: _dataFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _StatCard(title: 'Total Siswa', count: studentCount.toString(), icon: Icons.people, color: Colors.blue),
-                  _StatCard(title: 'Total Guru', count: teacherCount.toString(), icon: Icons.school, color: Colors.orange),
-                  _StatCard(title: 'Total Kelas', count: classCount.toString(), icon: Icons.class_, color: Colors.green), // Tambahkan kartu kelas
+                  const Text('Gagal memuat data dasbor.'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _refreshData,
+                    child: const Text('Coba Lagi'),
+                  )
                 ],
               ),
-              const SizedBox(height: 24),
-              Text('Menu Manajemen', style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 16),
-              // Menu Navigasi
-              AnimationLimiter(
-                child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 16.0,
-                    mainAxisSpacing: 16.0,
-                    childAspectRatio: 1.2,
-                  ),
-                  itemCount: menuItems.length,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemBuilder: (context, index) {
-                    final item = menuItems[index];
-                    return AnimationConfiguration.staggeredGrid(
-                      position: index,
-                      columnCount: 2,
-                      duration: const Duration(milliseconds: 375),
-                      child: ScaleAnimation(
-                        child: FadeInAnimation(
-                          child: _DashboardCard(
-                            icon: item['icon'],
-                            label: item['label'],
-                            onTap: item['route'] != null ? () => context.go(item['route']) : null,
-                          ),
+            );
+          }
+          
+          return _buildDashboardContent();
+        },
+      ),
+    );
+  }
+
+  Widget _buildDashboardContent() {
+    final theme = Theme.of(context);
+    final studentCount = context.watch<StudentProvider>().students.length;
+    final teacherCount = context.watch<TeacherProvider>().teachers.length;
+    final classCount = context.watch<ClassProvider>().classes.length;
+
+    // Menonaktifkan rute 'Manajemen Kelas' untuk sementara
+    final List<Map<String, dynamic>> menuItems = [
+      {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
+      {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
+      {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': null},
+      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
+    ];
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        _refreshData();
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ringkasan', style: theme.textTheme.headlineSmall),
+            const SizedBox(height: 16),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 16.0,
+              crossAxisSpacing: 16.0,
+              childAspectRatio: 2.5,
+              children: [
+                _StatCard(title: 'Total Siswa', count: studentCount.toString(), icon: Icons.people_outline, color: Colors.blue),
+                _StatCard(title: 'Total Guru', count: teacherCount.toString(), icon: Icons.school_outlined, color: Colors.orange),
+                _StatCard(title: 'Total Kelas', count: classCount.toString(), icon: Icons.class_outlined, color: Colors.green),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Text('Menu Manajemen', style: theme.textTheme.headlineSmall),
+            const SizedBox(height: 16),
+            AnimationLimiter(
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 16.0,
+                  mainAxisSpacing: 16.0,
+                  childAspectRatio: 1.2,
+                ),
+                itemCount: menuItems.length,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemBuilder: (context, index) {
+                  final item = menuItems[index];
+                  return AnimationConfiguration.staggeredGrid(
+                    position: index,
+                    columnCount: 2,
+                    duration: const Duration(milliseconds: 375),
+                    child: ScaleAnimation(
+                      child: FadeInAnimation(
+                        child: _DashboardCard(
+                          icon: item['icon'],
+                          label: item['label'],
+                          onTap: item['route'] != null ? () => context.go(item['route']) : null,
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// Kartu untuk statistik ringkasan
 class _StatCard extends StatelessWidget {
   final String title;
   final String count;
@@ -137,6 +171,11 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
+      elevation: 2.0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        side: BorderSide(color: theme.dividerColor.withOpacity(0.5), width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Row(
@@ -166,7 +205,6 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// Kartu untuk menu navigasi
 class _DashboardCard extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -180,7 +218,8 @@ class _DashboardCard extends StatelessWidget {
     final bool isEnabled = onTap != null;
 
     return Card(
-      color: isEnabled ? theme.cardColor : theme.disabledColor.withOpacity(0.1),
+      elevation: isEnabled ? 2.0 : 0.0,
+      color: isEnabled ? theme.cardColor : theme.disabledColor.withOpacity(0.05),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),
@@ -191,19 +230,18 @@ class _DashboardCard extends StatelessWidget {
             Icon(
               icon,
               size: 40,
-              color: isEnabled
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurface.withOpacity(0.4),
+              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.4),
             ),
             const SizedBox(height: 12),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: isEnabled
-                    ? theme.colorScheme.onSurface
-                    : theme.colorScheme.onSurface.withOpacity(0.6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withOpacity(0.6),
+                ),
               ),
             ),
           ],
