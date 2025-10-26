@@ -19,26 +19,33 @@ class TeacherHomePage extends StatefulWidget {
 }
 
 class _TeacherHomePageState extends State<TeacherHomePage> {
-  late Future<void> _classDataFuture;
+  // -- PERBAIKAN: Mengganti nama future agar lebih jelas --
+  late Future<Class?> _homeroomClassFuture;
 
   @override
   void initState() {
     super.initState();
-    _classDataFuture = _loadInitialData();
+    _homeroomClassFuture = _loadHomeroomClass();
   }
 
-  Future<void> _loadInitialData() async {
+  // -- PERBAIKAN: Menyederhanakan method menjadi async dan mengembalikan nilai --
+  Future<Class?> _loadHomeroomClass() async {
     final user = context.read<AuthProvider>().user;
     if (user != null) {
-      final classProvider = context.read<ClassProvider>();
-      // Hanya fetch data kelas wali, data siswa akan di-handle oleh StreamBuilder
-      await classProvider.getClassByHomeroomTeacher(user.uid);
+      try {
+        return await context.read<ClassProvider>().getClassByHomeroomTeacher(user.uid);
+      } catch (e) {
+        // Handle error jika gagal mengambil data kelas
+        debugPrint('Error loading homeroom class: $e');
+        return null;
+      }
     }
+    return null;
   }
 
   Future<void> _refreshData() async {
     setState(() {
-      _classDataFuture = _loadInitialData();
+      _homeroomClassFuture = _loadHomeroomClass();
     });
   }
 
@@ -62,8 +69,8 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
       ),
       body: RefreshIndicator(
         onRefresh: _refreshData,
-        child: FutureBuilder<void>(
-          future: _classDataFuture,
+        child: FutureBuilder<Class?>(
+          future: _homeroomClassFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return _buildLoadingState();
@@ -72,7 +79,8 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               return const Center(child: Text('Terjadi kesalahan saat memuat data kelas.'));
             }
 
-            final homeroomClass = context.watch<ClassProvider>().homeroomClass;
+            // -- PERBAIKAN: Mengambil homeroomClass dari snapshot FutureBuilder --
+            final homeroomClass = snapshot.data;
 
             if (homeroomClass == null) {
               return const EmptyStateWidget(
@@ -93,14 +101,14 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     return ListView(
       padding: const EdgeInsets.all(16.0),
       children: const [
-        SkeletonCard(),
+        SkeletonCard(height: 120),
         SizedBox(height: 24),
-        SkeletonCard(),
+        SkeletonCard(height: 150),
         SizedBox(height: 24),
-        SkeletonCard(),
+        SkeletonCard(height: 50),
         SizedBox(height: 16),
-        SkeletonCard(),
-        SkeletonCard(),
+        SkeletonCard(height: 70),
+        SkeletonCard(height: 70),
       ],
     );
   }
@@ -108,9 +116,9 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
   Widget _buildDashboard(BuildContext context, User? user, Class homeroomClass, ThemeData theme) {
     final studentProvider = context.read<StudentProvider>();
 
-    // -- PERBAIKAN: StreamBuilder dipusatkan di sini --
     return StreamBuilder<List<Student>>(
-      stream: studentProvider.getStudentsByClassIdStream(homeroomClass.id),
+      // -- PERBAIKAN: Menggunakan nama method yang benar --
+      stream: studentProvider.getStudentsByClassId(homeroomClass.id),
       builder: (context, snapshot) {
         final students = snapshot.data ?? [];
         
@@ -128,19 +136,19 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
           children: [
             _buildWelcomeHeader(user?.name, theme),
             const SizedBox(height: 24),
-            _buildClassInfoCard(homeroomClass, students.length, theme), // Pass student count
+            _buildClassInfoCard(homeroomClass, students.length, theme),
             const SizedBox(height: 24),
             Text('Daftar Siswa Kelas ${homeroomClass.name}', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 16),
-            studentContent, // Pass student list
+            studentContent,
           ],
         );
       },
     );
   }
-
+  
   Widget _buildWelcomeHeader(String? teacherName, ThemeData theme) {
-    return Card(
+     return Card(
       color: theme.colorScheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -175,7 +183,6 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     );
   }
 
-  // -- PERBAIKAN: Menerima studentCount sebagai parameter --
   Widget _buildClassInfoCard(Class homeroomClass, int studentCount, ThemeData theme) {
     return Card(
       elevation: 2.0,
@@ -205,16 +212,15 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: const [
-        SkeletonCard(),
+        SkeletonCard(height: 70),
         SizedBox(height: 10),
-        SkeletonCard(),
+        SkeletonCard(height: 70),
         SizedBox(height: 10),
-        SkeletonCard(),
+        SkeletonCard(height: 70),
       ],
     );
   }
 
-  // -- PERBAIKAN: Menerima List<Student> dan menghapus StreamBuilder --
   Widget _buildStudentList(BuildContext context, List<Student> students) {
     if (students.isEmpty) {
       return const EmptyStateWidget(message: 'Belum Ada Siswa', details: 'Kelas ini belum memiliki siswa.');
