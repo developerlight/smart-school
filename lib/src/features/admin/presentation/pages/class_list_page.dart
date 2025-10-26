@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
-import '../providers/class_provider.dart';
 import '../../domain/entities/class.dart';
+import '../providers/class_provider.dart';
+import '../providers/student_provider.dart';
 import '../../../../shared/widgets/skeleton_card.dart';
+import '../../../../shared/widgets/empty_state_widget.dart';
 
 class ClassListPage extends StatefulWidget {
   const ClassListPage({super.key});
@@ -15,24 +17,26 @@ class ClassListPage extends StatefulWidget {
 }
 
 class _ClassListPageState extends State<ClassListPage> {
+  late Future<void> _fetchDataFuture;
   String? _deletingClassId;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ClassProvider>().fetchClasses();
-    });
+    _fetchDataFuture = _fetchAllData();
   }
 
-  // Navigasi ke halaman detail kelas
-  void _navigateToDetailPage(String classId) {
-    context.go('/admin/manage-classes/$classId');
+  Future<void> _fetchAllData() {
+    final classProvider = context.read<ClassProvider>();
+    final studentProvider = context.read<StudentProvider>();
+    return Future.wait([
+      classProvider.fetchClasses(),
+      studentProvider.fetchStudents(),
+    ]);
   }
 
-  // Navigasi ke halaman edit kelas
-  void _navigateToEditPage(Class classData) {
-    context.go('/admin/manage-classes/edit', extra: classData);
+  Future<void> _refreshData() async {
+    await _fetchAllData();
   }
 
   Future<void> _showDeleteConfirmationDialog(Class classData) async {
@@ -43,7 +47,7 @@ class _ClassListPageState extends State<ClassListPage> {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text('Konfirmasi Hapus'),
-          content: Text('Yakin ingin menghapus kelas "${classData.name}"? Tindakan ini akan menghapus kelas dan memperbarui data semua siswa terkait.'),
+          content: Text('Yakin ingin menghapus kelas "${classData.name}"? Semua siswa di dalamnya akan dikeluarkan.'),
           actions: <Widget>[
             TextButton(
               child: const Text('Batal'),
@@ -65,163 +69,171 @@ class _ClassListPageState extends State<ClassListPage> {
     if (confirmed == true && mounted) {
       setState(() => _deletingClassId = classData.id);
       
-      final provider = context.read<ClassProvider>();
-      final success = await provider.deleteClass(classData.id);
+      final classProvider = context.read<ClassProvider>();
+      final studentProvider = context.read<StudentProvider>();
+      final success = await classProvider.deleteClass(classData.id, studentProvider);
       final scaffoldMessenger = ScaffoldMessenger.of(context);
 
       if (mounted) {
         scaffoldMessenger.showSnackBar(SnackBar(
-          content: Text(success ? 'Kelas "${classData.name}" berhasil dihapus.' : provider.error ?? 'Gagal menghapus kelas.'),
+          content: Text(success ? 'Kelas "${classData.name}" berhasil dihapus.' : classProvider.error ?? 'Gagal menghapus kelas.'),
           backgroundColor: success ? Colors.green : theme.colorScheme.error,
         ));
-        setState(() => _deletingClassId = null);
+        // Tidak perlu setState karena Consumer akan menangani update
+        _deletingClassId = null;
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<ClassProvider>();
     final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Kelas'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_circle_outline, size: 28),
-            tooltip: 'Tambah Kelas Baru',
+            tooltip: 'Tambah Kelas',
             onPressed: () => context.go('/admin/manage-classes/add'),
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => provider.fetchClasses(),
-        child: _buildBody(provider, theme),
+        onRefresh: _refreshData,
+        // -- PERBAIKAN: Menggunakan FutureBuilder untuk loading awal, lalu serahkan ke Consumer --
+        child: FutureBuilder(
+          future: _fetchDataFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return _buildLoadingSkeleton();
+            }
+            if (snapshot.hasError) {
+              return Center(child: Text('Gagal memuat data awal: ${snapshot.error}'));
+            }
+
+            // Setelah loading awal, Consumer<ClassProvider> mengambil alih
+            return Consumer<ClassProvider>(
+              builder: (context, classProvider, child) {
+                if (classProvider.isLoading && classProvider.classes.isEmpty) {
+                  return _buildLoadingSkeleton();
+                }
+                if (classProvider.classes.isEmpty) {
+                  return const EmptyStateWidget(
+                    icon: Icons.class_outlined,
+                    message: 'Belum Ada Kelas',
+                    details: 'Tekan tombol + di pojok kanan atas untuk membuat kelas baru.',
+                  );
+                }
+                return _buildClassList(classProvider, theme);
+              },
+            );
+          },
+        ),
       ),
     );
-  }
-
-  Widget _buildBody(ClassProvider provider, ThemeData theme) {
-    if (provider.isLoading && provider.classes.isEmpty) {
-      return _buildLoadingSkeleton();
-    }
-    if (provider.error != null && provider.classes.isEmpty) {
-      return Center(child: Text(provider.error!));
-    }
-    if (provider.classes.isEmpty) {
-      return _buildEmptyState(theme);
-    }
-    return _buildClassList(provider.classes, theme);
   }
 
   Widget _buildLoadingSkeleton() {
     return ListView.builder(
       padding: const EdgeInsets.all(16.0),
       itemCount: 5,
-      itemBuilder: (context, index) => const SkeletonCard(),
+      itemBuilder: (context, index) => const SkeletonCard(height: 150),
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.class_outlined, size: 80, color: theme.colorScheme.secondary.withOpacity(0.5)),
-            const SizedBox(height: 16),
-            Text('Belum Ada Kelas', style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text('Tekan tombol + untuk membuat kelas baru.', textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-          ],
+  Widget _buildClassList(ClassProvider classProvider, ThemeData theme) {
+    // -- PERBAIKAN: Bungkus dengan Consumer<StudentProvider> agar jumlah siswa juga update --
+    return Consumer<StudentProvider>(
+      builder: (context, studentProvider, child) {
+        return AnimationLimiter(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16.0),
+            itemCount: classProvider.classes.length,
+            itemBuilder: (BuildContext context, int index) {
+              final classData = classProvider.classes[index];
+              final isDeleting = _deletingClassId == classData.id;
+              return AnimationConfiguration.staggeredList(
+                position: index,
+                duration: const Duration(milliseconds: 375),
+                child: SlideAnimation(
+                  verticalOffset: 50.0,
+                  child: FadeInAnimation(
+                    child: _buildClassCard(classData, isDeleting, theme),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildClassCard(Class classData, bool isDeleting, ThemeData theme) {
+    // Menghitung jumlah siswa dari classData.studentIds untuk data yang paling akurat
+    final studentCount = classData.studentIds.length;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16.0),
+      elevation: 4.0,
+      shadowColor: theme.colorScheme.primary.withOpacity(0.2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+      child: Opacity(
+        opacity: isDeleting ? 0.5 : 1.0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16.0),
+          onTap: () => context.go('/admin/manage-classes/details/${classData.id}'),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(classData.name, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8.0),
+                _buildInfoChip(theme, Icons.person_outline, 'Wali Kelas', classData.homeroomTeacherName),
+                const SizedBox(height: 8.0),
+                _buildInfoChip(theme, Icons.people_alt_outlined, 'Jumlah Siswa', '$studentCount siswa'),
+                const SizedBox(height: 12.0),
+                isDeleting
+                    ? const Center(child: CircularProgressIndicator())
+                    : _buildActionButtons(classData, theme),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildClassList(List<Class> classes, ThemeData theme) {
-    return AnimationLimiter(
-      child: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        itemCount: classes.length,
-        itemBuilder: (context, index) {
-          final classData = classes[index];
-          return AnimationConfiguration.staggeredList(
-            position: index, 
-            duration: const Duration(milliseconds: 400), 
-            child: SlideAnimation(
-              verticalOffset: 70.0, 
-              child: FadeInAnimation(child: _buildClassCard(classData, theme))
-            )
-          );
-        },
-      ),
+  Widget _buildInfoChip(ThemeData theme, IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: theme.colorScheme.onSurface.withOpacity(0.7)),
+        const SizedBox(width: 8),
+        Text('$label:', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(width: 4),
+        Expanded(child: Text(value, style: theme.textTheme.bodyMedium, overflow: TextOverflow.ellipsis)),
+      ],
     );
   }
 
-  Widget _buildClassCard(Class classData, ThemeData theme) {
-    final isBeingDeleted = _deletingClassId == classData.id;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16.0),
-      child: Stack(
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(16.0),
-            // -- PERUBAHAN AKSI ONTAP --
-            onTap: () => _navigateToDetailPage(classData.id),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(classData.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  Chip(
-                    avatar: const Icon(Icons.person_pin_circle_outlined, size: 18),
-                    label: Text('Wali: ${classData.homeroomTeacherName}'),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(children: [
-                        Icon(Icons.group_outlined, color: theme.colorScheme.secondary, size: 20),
-                        const SizedBox(width: 8),
-                        Text('${classData.studentIds.length} Siswa'),
-                      ]),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                          icon: Icon(Icons.edit_outlined, color: theme.colorScheme.secondary),
-                          tooltip: 'Edit Kelas',
-                          onPressed: () => _navigateToEditPage(classData),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
-                          tooltip: 'Hapus Kelas',
-                          onPressed: () => _showDeleteConfirmationDialog(classData),
-                        ),
-                      ]),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (isBeingDeleted)
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(16.0),
-                ),
-                child: const Center(child: CircularProgressIndicator(color: Colors.white)),
-              ),
-            ),
-        ],
-      ),
+  Widget _buildActionButtons(Class classData, ThemeData theme) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        IconButton(
+          icon: Icon(Icons.edit_outlined, color: theme.colorScheme.secondary),
+          tooltip: 'Edit Kelas',
+          onPressed: () => context.go('/admin/manage-classes/edit', extra: classData),
+        ),
+        IconButton(
+          icon: Icon(Icons.delete_sweep_outlined, color: theme.colorScheme.error),
+          tooltip: 'Hapus Kelas',
+          onPressed: () => _showDeleteConfirmationDialog(classData),
+        ),
+      ],
     );
   }
 }

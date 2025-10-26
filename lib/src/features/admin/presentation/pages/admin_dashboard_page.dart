@@ -86,12 +86,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final teacherCount = context.watch<TeacherProvider>().teachers.length;
     final classCount = context.watch<ClassProvider>().classes.length;
 
-    // Menonaktifkan rute 'Manajemen Kelas' untuk sementara
+    // -- PERBAIKAN: Mengaktifkan kembali rute 'Manajemen Kelas' --
     final List<Map<String, dynamic>> menuItems = [
       {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
       {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
-      {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': null},
-      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
+      {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'},
+      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null}, // Tetap nonaktif untuk sekarang
     ];
 
     return RefreshIndicator(

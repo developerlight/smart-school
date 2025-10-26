@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/entities/class.dart';
+import './student_provider.dart'; // Import StudentProvider
 
 class ClassProvider with ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -55,7 +56,7 @@ class ClassProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> deleteClass(String classId) async {
+  Future<bool> deleteClass(String classId, StudentProvider studentProvider) async {
     try {
       final classRef = _firestore.collection(_collectionPath).doc(classId);
       final classDoc = await classRef.get();
@@ -75,6 +76,10 @@ class ClassProvider with ChangeNotifier {
       await batch.commit();
       _classes.removeWhere((c) => c.id == classId);
       notifyListeners();
+
+      // Refresh student data as well
+      await studentProvider.fetchStudents(); 
+      
       return true;
     } catch (e, s) {
       _handleError('Gagal menghapus kelas: $e', s, e);
@@ -83,36 +88,50 @@ class ClassProvider with ChangeNotifier {
   }
 
   // --- MANAJEMEN SISWA DI KELAS ---
-  Future<bool> addStudentsToClass(String classId, List<String> studentIds) async {
+  // -- PERBAIKAN: Menambahkan StudentProvider untuk refresh data siswa --
+  Future<bool> addStudentsToClass(String classId, List<String> studentIds, StudentProvider studentProvider) async {
     try {
       WriteBatch batch = _firestore.batch();
       final classRef = _firestore.collection(_collectionPath).doc(classId);
       batch.update(classRef, {'studentIds': FieldValue.arrayUnion(studentIds)});
+      
       for (final studentId in studentIds) {
         final studentRef = _firestore.collection(_studentsCollectionPath).doc(studentId);
         batch.update(studentRef, {'classId': classId});
       }
+      
       await batch.commit();
+      
+      // Refresh data kelas dan siswa untuk sinkronisasi state
       await fetchClasses();
+      await studentProvider.fetchStudents();
+
       return true;
     } catch (e, s) {
-      _handleError('Gagal menambahkan siswa: $e', s, e);
+      _handleError('Gagal menambahkan siswa ke kelas: $e', s, e);
       return false;
     }
   }
 
-  Future<bool> removeStudentFromClass(String classId, String studentId) async {
+  // -- PERBAIKAN: Menambahkan StudentProvider untuk refresh data siswa --
+  Future<bool> removeStudentFromClass(String classId, String studentId, StudentProvider studentProvider) async {
     try {
       WriteBatch batch = _firestore.batch();
       final classRef = _firestore.collection(_collectionPath).doc(classId);
       final studentRef = _firestore.collection(_studentsCollectionPath).doc(studentId);
+      
       batch.update(classRef, {'studentIds': FieldValue.arrayRemove([studentId])});
       batch.update(studentRef, {'classId': null});
+      
       await batch.commit();
+      
+      // Refresh data kelas dan siswa untuk sinkronisasi state
       await fetchClasses();
+      await studentProvider.fetchStudents();
+      
       return true;
     } catch (e, s) {
-      _handleError('Gagal mengeluarkan siswa: $e', s, e);
+      _handleError('Gagal mengeluarkan siswa dari kelas: $e', s, e);
       return false;
     }
   }

@@ -21,13 +21,11 @@ class ClassDetailsPage extends StatefulWidget {
 class _ClassDetailsPageState extends State<ClassDetailsPage> {
 
   Future<void> _showAddStudentDialog(Class currentClass) async {
-    final studentProvider = context.read<StudentProvider>();
-    
+    // Di sini kita tidak perlu meneruskan studentProvider karena dialog dapat mengaksesnya sendiri
     await showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
-        // Pastikan provider di-pass ke dialog
-        return AddStudentToClassDialog(classId: widget.classId, studentProvider: studentProvider);
+        return AddStudentToClassDialog(classId: widget.classId);
       },
     );
   }
@@ -55,7 +53,9 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
 
     if (confirmed == true && mounted) {
       final classProvider = context.read<ClassProvider>();
-      final success = await classProvider.removeStudentFromClass(widget.classId, student.id);
+      // -- PERBAIKAN: Menyediakan StudentProvider saat memanggil removeStudentFromClass --
+      final studentProvider = context.read<StudentProvider>();
+      final success = await classProvider.removeStudentFromClass(widget.classId, student.id, studentProvider);
       
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(success ? 'Siswa berhasil dikeluarkan.' : classProvider.error ?? 'Gagal mengeluarkan siswa.'),
@@ -71,7 +71,6 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
     final theme = Theme.of(context);
 
     if (currentClass == null) {
-      // Fallback jika kelas tidak ditemukan (misalnya, setelah dihapus)
       return Scaffold(
         appBar: AppBar(),
         body: const Center(child: Text('Kelas tidak ditemukan atau telah dihapus.')),
@@ -168,7 +167,7 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
     return ListView.builder(
       padding: const EdgeInsets.all(16.0),
       itemCount: 4,
-      itemBuilder: (context, index) => const SkeletonCard(),
+      itemBuilder: (context, index) => const SkeletonCard(height: 80),
     );
   }
 
@@ -180,7 +179,7 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
           backgroundColor: theme.colorScheme.secondaryContainer,
-          child: Text(student.name.substring(0, 1).toUpperCase(), style: TextStyle(color: theme.colorScheme.onSecondaryContainer, fontWeight: FontWeight.bold)),
+          child: Text(student.name.isNotEmpty ? student.name[0].toUpperCase() : 'S', style: TextStyle(color: theme.colorScheme.onSecondaryContainer, fontWeight: FontWeight.bold)),
         ),
         title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text('NIS: ${student.nis}'),
@@ -196,9 +195,8 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
 
 class AddStudentToClassDialog extends StatefulWidget {
   final String classId;
-  final StudentProvider studentProvider;
-
-  const AddStudentToClassDialog({super.key, required this.classId, required this.studentProvider});
+  // studentProvider tidak perlu lagi diteruskan karena kita bisa mendapatkannya dari context
+  const AddStudentToClassDialog({super.key, required this.classId});
 
   @override
   State<AddStudentToClassDialog> createState() => _AddStudentToClassDialogState();
@@ -224,7 +222,9 @@ class _AddStudentToClassDialogState extends State<AddStudentToClassDialog> {
     setState(() => _isSaving = true);
     
     final classProvider = context.read<ClassProvider>();
-    final success = await classProvider.addStudentsToClass(widget.classId, _selectedStudentIds);
+    // -- PERBAIKAN: Menyediakan StudentProvider saat memanggil addStudentsToClass --
+    final studentProvider = context.read<StudentProvider>();
+    final success = await classProvider.addStudentsToClass(widget.classId, _selectedStudentIds, studentProvider);
     
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -238,13 +238,16 @@ class _AddStudentToClassDialogState extends State<AddStudentToClassDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Mengambil studentProvider dari context di dalam build method
+    final studentProvider = context.read<StudentProvider>();
+
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: const Text('Pilih Siswa'),
       content: SizedBox(
         width: double.maxFinite,
         child: StreamBuilder<List<Student>>(
-          stream: widget.studentProvider.getUnassignedStudents(),
+          stream: studentProvider.getUnassignedStudents(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
@@ -254,7 +257,6 @@ class _AddStudentToClassDialogState extends State<AddStudentToClassDialog> {
             }
             final unassignedStudents = snapshot.data ?? [];
 
-            // -- PERBAIKAN: Menangani kasus jika tidak ada siswa yang bisa ditambahkan --
             if (unassignedStudents.isEmpty) {
               return const EmptyStateWidget(
                 icon: Icons.no_accounts,
