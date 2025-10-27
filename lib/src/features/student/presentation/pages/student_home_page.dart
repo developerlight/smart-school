@@ -32,7 +32,6 @@ class _StudentHomePageState extends State<StudentHomePage> {
     final studentProvider = context.watch<StudentProvider>();
     final theme = Theme.of(context);
     
-    // -- PERBAIKAN LOGIKA: Mencari siswa berdasarkan email, bukan nama --
     final Student? currentStudent = studentProvider.findStudentByEmail(authProvider.user?.email);
 
     return Scaffold(
@@ -93,9 +92,9 @@ class _StudentHomePageState extends State<StudentHomePage> {
             else if (student != null)
                Chip(
                   label: Text('NIS: ${student.nis}'),
-                  backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                  backgroundColor: theme.colorScheme.primary.withAlpha(26), // PERBAIKAN
                   labelStyle: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
-                  side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.3)),
+                  side: BorderSide(color: theme.colorScheme.primary.withAlpha(77)), // PERBAIKAN
                 )
             else
               const Text('Gagal memuat detail siswa. Coba refresh halaman.'),
@@ -197,7 +196,7 @@ class _DashboardCard extends StatelessWidget {
 
     return Card(
       elevation: isEnabled ? 2 : 0,
-      color: isEnabled ? theme.cardColor : theme.disabledColor.withOpacity(0.05),
+      color: isEnabled ? theme.cardColor : theme.disabledColor.withAlpha(13), // PERBAIKAN
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),
@@ -207,12 +206,12 @@ class _DashboardCard extends StatelessWidget {
             Icon(
               icon,
               size: 40,
-              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.4),
+              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withAlpha(102), // PERBAIKAN
             ),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: Text(label, textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withOpacity(0.6))),
+              child: Text(label, textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withAlpha(153))), // PERBAIKAN
             ),
           ],
         ),

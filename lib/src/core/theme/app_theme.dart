@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   // --- KONSTANTA DESAIN ---
   static const _primarySeedColor = Colors.indigo;
-  static const double _cardBorderRadius = 16.0;
   static const double _inputBorderRadius = 12.0;
 
   // --- TEMA TERANG (LIGHT THEME) ---
@@ -22,7 +21,7 @@ class AppTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _primarySeedColor,
       brightness: Brightness.dark,
-      background: Colors.grey[900],
+      surface: Colors.grey[900], 
     );
     final textTheme = _createTextTheme(colorScheme);
     return _getThemeData(colorScheme, textTheme);
@@ -40,10 +39,9 @@ class AppTheme {
       elevatedButtonTheme: _createElevatedButtonTheme(colorScheme, textTheme),
       listTileTheme: _createListTileTheme(textTheme),
       inputDecorationTheme: inputDecorationTheme,
-      // -- PERBAIKAN: Gunakan tema yang sama untuk Dropdown --
       dropdownMenuTheme: DropdownMenuThemeData(inputDecorationTheme: inputDecorationTheme),
       bottomNavigationBarTheme: _createBottomNavBarTheme(colorScheme),
-      scaffoldBackgroundColor: colorScheme.background,
+      scaffoldBackgroundColor: colorScheme.surface,
     );
   }
 
@@ -61,14 +59,14 @@ class AppTheme {
       titleLarge: baseTextTheme.titleLarge!.copyWith(fontWeight: FontWeight.bold),
       titleMedium: baseTextTheme.titleMedium!.copyWith(fontWeight: FontWeight.w600, fontSize: 17),
       bodyLarge: baseTextTheme.bodyLarge!.copyWith(fontSize: 16),
-      bodyMedium: baseTextTheme.bodyMedium!.copyWith(color: bodyColor.withOpacity(0.75), fontSize: 14),
+      bodyMedium: baseTextTheme.bodyMedium!.copyWith(color: bodyColor.withAlpha(191), fontSize: 14), // PERBAIKAN: withAlpha
       labelLarge: baseTextTheme.labelLarge!.copyWith(fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 0.5),
     ).apply(bodyColor: bodyColor, displayColor: displayColor);
   }
 
   static AppBarTheme _createAppBarTheme(ColorScheme colorScheme, TextTheme textTheme) {
     return AppBarTheme(
-      backgroundColor: colorScheme.surfaceVariant, // Warna lembut
+      backgroundColor: colorScheme.surfaceContainer, 
       foregroundColor: colorScheme.onSurfaceVariant,
       elevation: 0,
       centerTitle: false,
@@ -90,17 +88,6 @@ class AppTheme {
     );
   }
 
-  static CardTheme _createCardTheme(ColorScheme colorScheme) {
-    return CardTheme(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(_cardBorderRadius),
-        side: BorderSide(color: colorScheme.outline.withOpacity(0.3), width: 1),
-      ),
-      clipBehavior: Clip.antiAlias,
-    );
-  }
-
   static ListTileThemeData _createListTileTheme(TextTheme textTheme) {
     return ListTileThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_inputBorderRadius)),
@@ -110,12 +97,11 @@ class AppTheme {
     );
   }
   
-  // -- PERBAIKAN: Tema Input yang Konsisten --
   static InputDecorationTheme _createInputDecorationTheme(ColorScheme colorScheme) {
     final isLight = colorScheme.brightness == Brightness.light;
     return InputDecorationTheme(
       filled: true,
-      fillColor: isLight ? colorScheme.surfaceVariant.withOpacity(0.3) : colorScheme.surfaceVariant.withOpacity(0.2),
+      fillColor: isLight ? colorScheme.surfaceContainerHighest.withAlpha(77) : colorScheme.surfaceContainerHighest.withAlpha(51),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_inputBorderRadius),
@@ -123,7 +109,7 @@ class AppTheme {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_inputBorderRadius),
-        borderSide: BorderSide(color: colorScheme.outline.withOpacity(0.5), width: 1.5),
+        borderSide: BorderSide(color: colorScheme.outline.withAlpha(128), width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_inputBorderRadius),
@@ -137,31 +123,21 @@ class AppTheme {
         borderRadius: BorderRadius.circular(_inputBorderRadius),
         borderSide: BorderSide(color: colorScheme.error, width: 2.5),
       ),
-      labelStyle: TextStyle(color: colorScheme.onSurface.withOpacity(0.7)),
+      labelStyle: TextStyle(color: colorScheme.onSurface.withAlpha(178)),
       floatingLabelStyle: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.w600),
-      prefixIconColor: colorScheme.onSurface.withOpacity(0.6),
+      prefixIconColor: colorScheme.onSurface.withAlpha(153),
     );
   }
 
   static BottomNavigationBarThemeData _createBottomNavBarTheme(ColorScheme colorScheme) {
     return BottomNavigationBarThemeData(
-      backgroundColor: colorScheme.surfaceVariant,
+      backgroundColor: colorScheme.surfaceContainer,
       selectedItemColor: colorScheme.primary,
-      unselectedItemColor: colorScheme.onSurfaceVariant.withOpacity(0.7),
+      unselectedItemColor: colorScheme.onSurfaceVariant.withAlpha(178),
       elevation: 0,
       type: BottomNavigationBarType.fixed,
       selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
       unselectedLabelStyle: const TextStyle(fontSize: 12),
-    );
-  }
-
-  static DialogTheme _createDialogTheme(ColorScheme colorScheme) {
-    return DialogTheme(
-      backgroundColor: colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(_cardBorderRadius),
-      ),
-      titleTextStyle: TextStyle(color: colorScheme.onSurface, fontSize: 20, fontWeight: FontWeight.bold),
     );
   }
 }

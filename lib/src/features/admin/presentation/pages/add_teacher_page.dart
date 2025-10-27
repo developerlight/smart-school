@@ -130,7 +130,7 @@ class _AddTeacherPageState extends State<AddTeacherPage> {
                           return null;
                         },
                         suffixIcon: IconButton(
-                          icon: Icon(_isPasswordVisible ? Icons.visibility_off : Icons.visibility, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                          icon: Icon(_isPasswordVisible ? Icons.visibility_off : Icons.visibility, color: theme.colorScheme.onSurface.withAlpha(153)), // PERBAIKAN
                           onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
                           tooltip: _isPasswordVisible ? 'Sembunyikan Password' : 'Tampilkan Password',
                         ),

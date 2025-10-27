@@ -26,7 +26,7 @@ class EmptyStateWidget extends StatelessWidget {
               Icon(
                 icon,
                 size: 80,
-                color: theme.colorScheme.onSurface.withOpacity(0.4),
+                color: theme.colorScheme.onSurface.withAlpha(102), // PERBAIKAN
               ),
             const SizedBox(height: 24),
             Text(
@@ -42,7 +42,7 @@ class EmptyStateWidget extends StatelessWidget {
                 details!,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  color: theme.colorScheme.onSurface.withAlpha(153), // PERBAIKAN
                 ),
               ),
             ],

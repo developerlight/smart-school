@@ -68,19 +68,21 @@ class _ClassListPageState extends State<ClassListPage> {
 
     if (confirmed == true && mounted) {
       setState(() => _deletingClassId = classData.id);
-      
+
       final classProvider = context.read<ClassProvider>();
       final studentProvider = context.read<StudentProvider>();
+      final scaffoldMessenger = ScaffoldMessenger.of(context); // PERBAIKAN: Pindahkan sebelum await
+
       final success = await classProvider.deleteClass(classData.id, studentProvider);
-      final scaffoldMessenger = ScaffoldMessenger.of(context);
 
       if (mounted) {
         scaffoldMessenger.showSnackBar(SnackBar(
           content: Text(success ? 'Kelas "${classData.name}" berhasil dihapus.' : classProvider.error ?? 'Gagal menghapus kelas.'),
           backgroundColor: success ? Colors.green : theme.colorScheme.error,
         ));
-        // Tidak perlu setState karena Consumer akan menangani update
-        _deletingClassId = null;
+        setState(() {
+          _deletingClassId = null;
+        });
       }
     }
   }
@@ -102,7 +104,6 @@ class _ClassListPageState extends State<ClassListPage> {
       ),
       body: RefreshIndicator(
         onRefresh: _refreshData,
-        // -- PERBAIKAN: Menggunakan FutureBuilder untuk loading awal, lalu serahkan ke Consumer --
         child: FutureBuilder(
           future: _fetchDataFuture,
           builder: (context, snapshot) {
@@ -113,7 +114,6 @@ class _ClassListPageState extends State<ClassListPage> {
               return Center(child: Text('Gagal memuat data awal: ${snapshot.error}'));
             }
 
-            // Setelah loading awal, Consumer<ClassProvider> mengambil alih
             return Consumer<ClassProvider>(
               builder: (context, classProvider, child) {
                 if (classProvider.isLoading && classProvider.classes.isEmpty) {
@@ -144,7 +144,6 @@ class _ClassListPageState extends State<ClassListPage> {
   }
 
   Widget _buildClassList(ClassProvider classProvider, ThemeData theme) {
-    // -- PERBAIKAN: Bungkus dengan Consumer<StudentProvider> agar jumlah siswa juga update --
     return Consumer<StudentProvider>(
       builder: (context, studentProvider, child) {
         return AnimationLimiter(
@@ -172,13 +171,12 @@ class _ClassListPageState extends State<ClassListPage> {
   }
 
   Widget _buildClassCard(Class classData, bool isDeleting, ThemeData theme) {
-    // Menghitung jumlah siswa dari classData.studentIds untuk data yang paling akurat
     final studentCount = classData.studentIds.length;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16.0),
       elevation: 4.0,
-      shadowColor: theme.colorScheme.primary.withOpacity(0.2),
+      shadowColor: theme.colorScheme.primary.withAlpha(51), // PERBAIKAN
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
       child: Opacity(
         opacity: isDeleting ? 0.5 : 1.0,
@@ -210,7 +208,7 @@ class _ClassListPageState extends State<ClassListPage> {
   Widget _buildInfoChip(ThemeData theme, IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: theme.colorScheme.onSurface.withOpacity(0.7)),
+        Icon(icon, size: 18, color: theme.colorScheme.onSurface.withAlpha(178)), // PERBAIKAN
         const SizedBox(width: 8),
         Text('$label:', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(width: 4),

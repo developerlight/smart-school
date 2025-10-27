@@ -102,7 +102,6 @@ class _AddClassPageState extends State<AddClassPage> {
                       const SizedBox(height: 20),
                       // Dropdown Pilih Wali Kelas
                       DropdownButtonFormField<Teacher>(
-                        value: _selectedTeacher,
                         decoration: InputDecoration(
                           labelText: 'Wali Kelas',
                            prefixIcon: Icon(Icons.person_pin_circle_outlined, color: theme.colorScheme.primary),

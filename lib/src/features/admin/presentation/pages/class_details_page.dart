@@ -21,7 +21,6 @@ class ClassDetailsPage extends StatefulWidget {
 class _ClassDetailsPageState extends State<ClassDetailsPage> {
 
   Future<void> _showAddStudentDialog(Class currentClass) async {
-    // Di sini kita tidak perlu meneruskan studentProvider karena dialog dapat mengaksesnya sendiri
     await showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
@@ -53,10 +52,11 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
 
     if (confirmed == true && mounted) {
       final classProvider = context.read<ClassProvider>();
-      // -- PERBAIKAN: Menyediakan StudentProvider saat memanggil removeStudentFromClass --
       final studentProvider = context.read<StudentProvider>();
       final success = await classProvider.removeStudentFromClass(widget.classId, student.id, studentProvider);
       
+      if (!mounted) return; // PERBAIKAN: Pemeriksaan mounted setelah await
+
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(success ? 'Siswa berhasil dikeluarkan.' : classProvider.error ?? 'Gagal mengeluarkan siswa.'),
         backgroundColor: success ? Colors.green : theme.colorScheme.error,
@@ -101,7 +101,7 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
       padding: const EdgeInsets.all(16.0),
       margin: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withOpacity(0.5),
+        color: theme.colorScheme.primaryContainer.withAlpha(128), // PERBAIKAN
         borderRadius: BorderRadius.circular(16.0),
       ),
       child: Column(
@@ -195,7 +195,6 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
 
 class AddStudentToClassDialog extends StatefulWidget {
   final String classId;
-  // studentProvider tidak perlu lagi diteruskan karena kita bisa mendapatkannya dari context
   const AddStudentToClassDialog({super.key, required this.classId});
 
   @override
@@ -222,7 +221,6 @@ class _AddStudentToClassDialogState extends State<AddStudentToClassDialog> {
     setState(() => _isSaving = true);
     
     final classProvider = context.read<ClassProvider>();
-    // -- PERBAIKAN: Menyediakan StudentProvider saat memanggil addStudentsToClass --
     final studentProvider = context.read<StudentProvider>();
     final success = await classProvider.addStudentsToClass(widget.classId, _selectedStudentIds, studentProvider);
     
@@ -238,7 +236,6 @@ class _AddStudentToClassDialogState extends State<AddStudentToClassDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Mengambil studentProvider dari context di dalam build method
     final studentProvider = context.read<StudentProvider>();
 
     return AlertDialog(

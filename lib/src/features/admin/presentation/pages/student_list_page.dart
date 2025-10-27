@@ -27,7 +27,6 @@ class _StudentListPageState extends State<StudentListPage> {
   }
 
   Future<void> _fetchAllData() async {
-    // Menggunakan context.read karena ini di luar build method
     await Future.wait([
       context.read<StudentProvider>().fetchStudents(),
       context.read<ClassProvider>().fetchClasses(),
@@ -35,7 +34,6 @@ class _StudentListPageState extends State<StudentListPage> {
   }
 
   Future<void> _refreshData() async {
-    // Tidak perlu setState karena Consumer akan menangani rebuild
     await _fetchAllData();
   }
 
@@ -65,9 +63,10 @@ class _StudentListPageState extends State<StudentListPage> {
 
     if (confirmed == true && mounted) {
       final classProvider = context.read<ClassProvider>();
+      final scaffoldMessenger = ScaffoldMessenger.of(context);
       final success = await studentProvider.deleteStudent(student.id, classProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text(success ? 'Data siswa berhasil dihapus.' : studentProvider.error ?? 'Gagal menghapus data.'),
             backgroundColor: success ? Colors.green : theme.colorScheme.error,
@@ -93,7 +92,6 @@ class _StudentListPageState extends State<StudentListPage> {
       ),
       body: RefreshIndicator(
         onRefresh: _refreshData,
-        // -- PERBAIKAN: Menggunakan FutureBuilder hanya untuk loading awal, lalu serahkan ke Consumer --
         child: FutureBuilder(
           future: _dataFuture, 
           builder: (context, snapshot) {
@@ -104,7 +102,6 @@ class _StudentListPageState extends State<StudentListPage> {
               return Center(child: Text('Gagal memuat data awal: ${snapshot.error}'));
             }
 
-            // Setelah loading awal selesai, Consumer mengambil alih untuk pembaruan real-time
             return Consumer<StudentProvider>(
               builder: (context, studentProvider, child) {
                 if (studentProvider.isLoading && studentProvider.students.isEmpty) {
@@ -135,7 +132,6 @@ class _StudentListPageState extends State<StudentListPage> {
   }
 
   Widget _buildStudentListView(StudentProvider studentProvider) {
-    // Bungkus dengan Consumer<ClassProvider> agar nama kelas juga ikut update jika berubah
     return Consumer<ClassProvider>(
       builder: (context, classProvider, child) {
         return AnimationLimiter(
@@ -208,13 +204,13 @@ class _StudentListPageState extends State<StudentListPage> {
                       avatar: Icon(
                         hasClass ? Icons.class_outlined : Icons.do_not_disturb_on_outlined,
                         size: 16,
-                        color: hasClass ? theme.colorScheme.secondary : theme.colorScheme.onSurface.withOpacity(0.6),
+                        color: hasClass ? theme.colorScheme.secondary : theme.colorScheme.onSurface.withAlpha(153), // PERBAIKAN
                       ),
                       label: Text(
                         hasClass ? studentClass.name : 'Tanpa Kelas',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      backgroundColor: hasClass ? theme.colorScheme.secondaryContainer.withOpacity(0.5) : theme.colorScheme.surfaceVariant,
+                      backgroundColor: hasClass ? theme.colorScheme.secondaryContainer.withAlpha(128) : theme.colorScheme.surfaceContainerHighest, // PERBAIKAN
                       padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 0),
                       labelPadding: const EdgeInsets.only(left: 4.0),
                       side: BorderSide.none,

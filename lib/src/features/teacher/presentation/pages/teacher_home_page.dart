@@ -19,7 +19,6 @@ class TeacherHomePage extends StatefulWidget {
 }
 
 class _TeacherHomePageState extends State<TeacherHomePage> {
-  // -- PERBAIKAN: Mengganti nama future agar lebih jelas --
   late Future<Class?> _homeroomClassFuture;
 
   @override
@@ -28,14 +27,12 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     _homeroomClassFuture = _loadHomeroomClass();
   }
 
-  // -- PERBAIKAN: Menyederhanakan method menjadi async dan mengembalikan nilai --
   Future<Class?> _loadHomeroomClass() async {
     final user = context.read<AuthProvider>().user;
     if (user != null) {
       try {
         return await context.read<ClassProvider>().getClassByHomeroomTeacher(user.uid);
       } catch (e) {
-        // Handle error jika gagal mengambil data kelas
         debugPrint('Error loading homeroom class: $e');
         return null;
       }
@@ -79,7 +76,6 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               return const Center(child: Text('Terjadi kesalahan saat memuat data kelas.'));
             }
 
-            // -- PERBAIKAN: Mengambil homeroomClass dari snapshot FutureBuilder --
             final homeroomClass = snapshot.data;
 
             if (homeroomClass == null) {
@@ -117,7 +113,6 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     final studentProvider = context.read<StudentProvider>();
 
     return StreamBuilder<List<Student>>(
-      // -- PERBAIKAN: Menggunakan nama method yang benar --
       stream: studentProvider.getStudentsByClassId(homeroomClass.id),
       builder: (context, snapshot) {
         final students = snapshot.data ?? [];
@@ -171,7 +166,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                   Text(
                     'Dasbor wali kelas Anda sudah siap.',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer.withOpacity(0.8),
+                      color: theme.colorScheme.onPrimaryContainer.withAlpha(204), // PERBAIKAN
                     ),
                   ),
                 ],

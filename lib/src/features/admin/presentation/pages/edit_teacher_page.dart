@@ -117,9 +117,9 @@ class _EditTeacherPageState extends State<EditTeacherPage> {
                         readOnly: true,
                         decoration: InputDecoration(
                           labelText: 'Alamat Email (Tidak dapat diubah)',
-                          prefixIcon: Icon(Icons.email_outlined, color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                          prefixIcon: Icon(Icons.email_outlined, color: theme.colorScheme.onSurface.withAlpha(102)), // PERBAIKAN
                           filled: true,
-                          fillColor: theme.colorScheme.onSurface.withOpacity(0.05),
+                          fillColor: theme.colorScheme.onSurface.withAlpha(13), // PERBAIKAN
                           border: theme.inputDecorationTheme.border,
                           enabledBorder: theme.inputDecorationTheme.border,
                           focusedBorder: theme.inputDecorationTheme.border,

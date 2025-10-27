@@ -24,7 +24,7 @@ class SkeletonCard extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.9),
+          color: Colors.white.withAlpha(230), // PERBAIKAN
           borderRadius: BorderRadius.circular(12),
         ),
       ),

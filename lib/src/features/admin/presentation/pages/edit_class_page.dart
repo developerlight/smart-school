@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/entities/class.dart';
-import '../../domain/entities/teacher.dart';
 import '../providers/class_provider.dart';
 import '../providers/teacher_provider.dart';
 
@@ -26,18 +25,16 @@ class _EditClassPageState extends State<EditClassPage> {
     super.initState();
     _nameController = TextEditingController(text: widget.currentClass.name);
     _selectedTeacherId = widget.currentClass.homeroomTeacherId;
-    // Panggil future di initState agar tidak terpanggil ulang saat build.
     _fetchTeachersFuture = _fetchTeachers();
   }
 
   Future<void> _fetchTeachers() async {
-    // Ambil data guru dari provider. Jika kosong, fetch dari Firestore.
     final provider = context.read<TeacherProvider>();
     if (provider.teachers.isEmpty) {
       await provider.fetchTeachers();
     }
-    // Pastikan ID guru yang dipilih masih ada di daftar.
-    if (!provider.teachers.any((t) => t.id == _selectedTeacherId)) {
+    if (!mounted) return;
+    if (!context.read<TeacherProvider>().teachers.any((t) => t.id == _selectedTeacherId)) {
       _selectedTeacherId = null;
     }
   }
@@ -53,8 +50,11 @@ class _EditClassPageState extends State<EditClassPage> {
 
     final classProvider = context.read<ClassProvider>();
     final teacherProvider = context.read<TeacherProvider>();
+    
+    // PERBAIKAN: Ambil referensi sebelum operasi async
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
 
-    // Dapatkan detail guru yang dipilih.
     final selectedTeacher = teacherProvider.teachers.firstWhere(
       (t) => t.id == _selectedTeacherId,
       orElse: () => throw Exception('Guru tidak ditemukan'),
@@ -65,17 +65,19 @@ class _EditClassPageState extends State<EditClassPage> {
       name: _nameController.text.trim(),
       homeroomTeacherId: selectedTeacher.id,
       homeroomTeacherName: selectedTeacher.name,
-      studentIds: widget.currentClass.studentIds, // Pertahankan daftar siswa
+      studentIds: widget.currentClass.studentIds,
     );
 
     final success = await classProvider.updateClass(updatedClass);
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    
+    // PERBAIKAN: Periksa mounted setelah operasi async
+    if (!mounted) return;
 
     if (success) {
       scaffoldMessenger.showSnackBar(
         SnackBar(content: Text('Kelas "${updatedClass.name}" berhasil diperbarui.')),
       );
-      Navigator.of(context).pop();
+      navigator.pop();
     } else {
       scaffoldMessenger.showSnackBar(
         SnackBar(content: Text(classProvider.error ?? 'Gagal memperbarui kelas.')),
@@ -100,7 +102,6 @@ class _EditClassPageState extends State<EditClassPage> {
             return Center(child: Text('Gagal memuat data: ${snapshot.error}'));
           }
 
-          // Akses teacherProvider setelah future selesai.
           final teacherProvider = context.watch<TeacherProvider>();
 
           return SingleChildScrollView(
@@ -128,7 +129,6 @@ class _EditClassPageState extends State<EditClassPage> {
                     const Text('Tidak ada data guru. Tambahkan guru terlebih dahulu.')
                   else
                     DropdownButtonFormField<String>(
-                      value: _selectedTeacherId,
                       items: teacherProvider.teachers.map((teacher) {
                         return DropdownMenuItem<String>(
                           value: teacher.id,

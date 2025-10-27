@@ -86,12 +86,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final teacherCount = context.watch<TeacherProvider>().teachers.length;
     final classCount = context.watch<ClassProvider>().classes.length;
 
-    // -- PERBAIKAN: Mengaktifkan kembali rute 'Manajemen Kelas' --
     final List<Map<String, dynamic>> menuItems = [
       {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
       {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
       {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'},
-      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null}, // Tetap nonaktif untuk sekarang
+      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
     ];
 
     return RefreshIndicator(
@@ -174,14 +173,14 @@ class _StatCard extends StatelessWidget {
       elevation: 2.0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.0),
-        side: BorderSide(color: theme.dividerColor.withOpacity(0.5), width: 1),
+        side: BorderSide(color: theme.dividerColor.withAlpha(128), width: 1), // PERBAIKAN
       ),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: color.withOpacity(0.15),
+              backgroundColor: color.withAlpha(38), // PERBAIKAN
               child: Icon(icon, color: color, size: 24),
             ),
             const SizedBox(width: 12),
@@ -219,7 +218,7 @@ class _DashboardCard extends StatelessWidget {
 
     return Card(
       elevation: isEnabled ? 2.0 : 0.0,
-      color: isEnabled ? theme.cardColor : theme.disabledColor.withOpacity(0.05),
+      color: isEnabled ? theme.cardColor : theme.disabledColor.withAlpha(13), // PERBAIKAN
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),
@@ -230,7 +229,7 @@ class _DashboardCard extends StatelessWidget {
             Icon(
               icon,
               size: 40,
-              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.4),
+              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withAlpha(102), // PERBAIKAN
             ),
             const SizedBox(height: 12),
             Padding(
@@ -240,7 +239,7 @@ class _DashboardCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withOpacity(0.6),
+                  color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withAlpha(153), // PERBAIKAN
                 ),
               ),
             ),
