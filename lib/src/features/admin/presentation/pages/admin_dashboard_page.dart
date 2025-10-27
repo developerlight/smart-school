@@ -7,7 +7,8 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/student_provider.dart';
 import '../providers/teacher_provider.dart';
 import '../providers/class_provider.dart';
-import '../providers/subject_provider.dart'; // Import SubjectProvider
+import '../providers/subject_provider.dart';
+import '../providers/academic_year_provider.dart'; // 1. Impor AcademicYearProvider
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -26,7 +27,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   Future<void> _fetchAllData() async {
-    // Tidak perlu fetch data mata pelajaran di sini karena kita menggunakan Stream
     await Future.wait([
       context.read<StudentProvider>().fetchStudents(),
       context.read<TeacherProvider>().fetchTeachers(),
@@ -84,15 +84,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   Widget _buildDashboardContent() {
     final theme = Theme.of(context);
-    final studentCount = context.watch<StudentProvider>().students.length;
-    final teacherCount = context.watch<TeacherProvider>().teachers.length;
-    final classCount = context.watch<ClassProvider>().classes.length;
 
+    // 2. Daftar item menu diperbarui
     final List<Map<String, dynamic>> menuItems = [
       {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
       {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
       {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'},
-      {'icon': Icons.book_outlined, 'label': 'Mata Pelajaran', 'route': '/admin/manage-subjects'}, // Menu Baru
+      {'icon': Icons.book_outlined, 'label': 'Mata Pelajaran', 'route': '/admin/manage-subjects'},
+      {'icon': Icons.calendar_today_outlined, 'label': 'Tahun Ajaran', 'route': '/admin/manage-academic-years'}, // Menu Baru
       {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
     ];
 
@@ -108,27 +107,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           children: [
             Text('Ringkasan', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 16),
-            // --- StreamBuilder untuk stat card mata pelajaran ---
-            StreamBuilder<List<dynamic>>(
-              stream: context.watch<SubjectProvider>().subjectsStream,
-              builder: (context, snapshot) {
-                final subjectCount = snapshot.hasData ? snapshot.data!.length : 0;
-                return GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 16.0,
-                  crossAxisSpacing: 16.0,
-                  childAspectRatio: 2.5,
-                  children: [
-                    _StatCard(title: 'Total Siswa', count: studentCount.toString(), icon: Icons.people_outline, color: Colors.blue),
-                    _StatCard(title: 'Total Guru', count: teacherCount.toString(), icon: Icons.school_outlined, color: Colors.orange),
-                    _StatCard(title: 'Total Kelas', count: classCount.toString(), icon: Icons.class_outlined, color: Colors.green),
-                    _StatCard(title: 'Total Mapel', count: subjectCount.toString(), icon: Icons.book_outlined, color: Colors.purple), // Card Baru
-                  ],
-                );
-              },
-            ),
+            // 3. Kartu statistik direfaktor dengan StreamBuilder bertingkat
+            _buildStatCards(), 
             const SizedBox(height: 24),
             Text('Menu Manajemen', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 16),
@@ -165,6 +145,47 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           ],
         ),
       ),
+    );
+  }
+
+  // 4. Widget baru untuk membangun kartu statistik
+  Widget _buildStatCards() {
+    final studentCount = context.watch<StudentProvider>().students.length;
+    final teacherCount = context.watch<TeacherProvider>().teachers.length;
+    final classCount = context.watch<ClassProvider>().classes.length;
+
+    return StreamBuilder<int>(
+      stream: context.watch<SubjectProvider>().subjectsCountStream,
+      builder: (context, subjectSnapshot) {
+        final subjectCount = subjectSnapshot.data ?? 0;
+        return StreamBuilder<int>(
+          stream: context.watch<AcademicYearProvider>().academicYearsCountStream,
+          builder: (context, academicYearSnapshot) {
+            final academicYearCount = academicYearSnapshot.data ?? 0;
+
+            final List<Widget> statCards = [
+              _StatCard(title: 'Total Siswa', count: studentCount.toString(), icon: Icons.people_outline, color: Colors.blue),
+              _StatCard(title: 'Total Guru', count: teacherCount.toString(), icon: Icons.school_outlined, color: Colors.orange),
+              _StatCard(title: 'Total Kelas', count: classCount.toString(), icon: Icons.class_outlined, color: Colors.green),
+              _StatCard(title: 'Total Mapel', count: subjectCount.toString(), icon: Icons.book_outlined, color: Colors.purple),
+              _StatCard(title: 'Tahun Ajaran', count: academicYearCount.toString(), icon: Icons.calendar_today_outlined, color: Colors.teal),
+            ];
+
+            return GridView.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 16.0,
+                crossAxisSpacing: 16.0,
+                childAspectRatio: 2.5, // Disesuaikan agar lebih pas
+              ),
+              itemCount: statCards.length,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemBuilder: (context, index) => statCards[index],
+            );
+          },
+        );
+      },
     );
   }
 }

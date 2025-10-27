@@ -27,6 +27,9 @@ class SubjectProvider with ChangeNotifier {
     });
   }
 
+  // Stream untuk mendapatkan jumlah mata pelajaran secara real-time
+  Stream<int> get subjectsCountStream => subjectsStream.map((list) => list.length);
+
   // Menambah mata pelajaran baru
   Future<bool> addSubject({required String name}) async {
     _isLoading = true;

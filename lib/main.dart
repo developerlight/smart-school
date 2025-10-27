@@ -9,7 +9,8 @@ import 'src/features/auth/presentation/providers/auth_provider.dart';
 import 'src/features/admin/presentation/providers/student_provider.dart';
 import 'src/features/admin/presentation/providers/teacher_provider.dart';
 import 'src/features/admin/presentation/providers/class_provider.dart';
-import 'src/features/admin/presentation/providers/subject_provider.dart'; // 1. Impor SubjectProvider
+import 'src/features/admin/presentation/providers/subject_provider.dart';
+import 'src/features/admin/presentation/providers/academic_year_provider.dart'; // 1. Impor AcademicYearProvider
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +24,8 @@ void main() async {
         ChangeNotifierProvider(create: (_) => StudentProvider()),
         ChangeNotifierProvider(create: (_) => TeacherProvider()),
         ChangeNotifierProvider(create: (_) => ClassProvider()),
-        ChangeNotifierProvider(create: (_) => SubjectProvider()), // 2. Daftarkan SubjectProvider
+        ChangeNotifierProvider(create: (_) => SubjectProvider()),
+        ChangeNotifierProvider(create: (_) => AcademicYearProvider()), // 2. Daftarkan AcademicYearProvider
       ],
       child: const MyApp(),
     ),

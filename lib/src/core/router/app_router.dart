@@ -19,7 +19,8 @@ import '../../features/admin/presentation/pages/class_list_page.dart';
 import '../../features/admin/presentation/pages/add_class_page.dart';
 import '../../features/admin/presentation/pages/edit_class_page.dart';
 import '../../features/admin/presentation/pages/class_details_page.dart';
-import '../../features/admin/presentation/pages/subject_list_page.dart'; // Impor halaman subject
+import '../../features/admin/presentation/pages/subject_list_page.dart';
+import '../../features/admin/presentation/pages/academic_year_list_page.dart'; // Impor halaman tahun ajaran
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
 import '../../features/teacher/presentation/pages/teacher_main_page.dart';
 import '../../features/teacher/presentation/pages/teacher_student_list_page.dart';
@@ -104,10 +105,14 @@ class AppRouter {
               ),
             ],
           ),
-          // -- RUTE BARU UNTUK MANAJEMEN MATA PELAJARAN --
           GoRoute(
             path: '/admin/manage-subjects',
             builder: (context, state) => const SubjectListPage(),
+          ),
+          // -- RUTE BARU UNTUK MANAJEMEN TAHUN AJARAN --
+          GoRoute(
+            path: '/admin/manage-academic-years',
+            builder: (context, state) => const AcademicYearListPage(),
           ),
         ],
       ),

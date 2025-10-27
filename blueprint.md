@@ -10,6 +10,14 @@
 
 ## 2. Rencana & Kemajuan Saat Ini
 
+### Fase 10: Manajemen Tahun Ajaran (Baru)
+
+*   **Tujuan:** Membangun fitur fundamental untuk mengelola Tahun Ajaran. Ini adalah data master inti yang akan menjadi dasar untuk semua data transaksional seperti penjadwalan, absensi, dan penilaian.
+*   **Rencana Aksi:**
+    1.  **Model & Provider:** Membuat model `AcademicYear` dan `AcademicYearProvider` untuk operasi CRUD serta logika untuk menetapkan tahun ajaran aktif.
+    2.  **Halaman Manajemen:** Membuat halaman di mana admin dapat melihat daftar semua tahun ajaran, menambahkan yang baru, menghapus, dan yang paling penting, menetapkan satu tahun ajaran sebagai **aktif**.
+    3.  **Integrasi Dasbor & Rute:** Mengintegrasikan halaman baru ke dalam dasbor admin dan sistem navigasi aplikasi.
+
 ### Fase 9: Manajemen Mata Pelajaran (CRUD)
 
 *   **Tujuan:** Membangun fondasi untuk data master "Mata Pelajaran". Fitur ini memungkinkan admin untuk mengelola daftar mata pelajaran yang akan digunakan di seluruh sistem, seperti pada fitur penjadwalan atau penilaian di masa depan.
