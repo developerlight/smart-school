@@ -8,7 +8,7 @@ import '../providers/student_provider.dart';
 import '../providers/teacher_provider.dart';
 import '../providers/class_provider.dart';
 import '../providers/subject_provider.dart';
-import '../providers/academic_year_provider.dart'; // 1. Impor AcademicYearProvider
+import '../providers/academic_year_provider.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -42,6 +42,18 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    final List<Map<String, dynamic>> menuItems = [
+      {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
+      {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
+      {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'},
+      {'icon': Icons.book_outlined, 'label': 'Mata Pelajaran', 'route': '/admin/manage-subjects'},
+      {'icon': Icons.calendar_today_outlined, 'label': 'Tahun Ajaran', 'route': '/admin/manage-academic-years'},
+      {'icon': Icons.schedule_outlined, 'label': 'Manajemen Jadwal', 'route': '/admin/manage-schedules'}, // Menu Baru
+      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dasbor Admin'),
@@ -76,79 +88,59 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             );
           }
           
-          return _buildDashboardContent();
+          return RefreshIndicator(
+            onRefresh: () async => _refreshData(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Ringkasan', style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 16),
+                  _buildStatCards(), 
+                  const SizedBox(height: 24),
+                  Text('Menu Manajemen', style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 16),
+                  AnimationLimiter(
+                    child: GridView.builder(
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16.0,
+                        mainAxisSpacing: 16.0,
+                        childAspectRatio: 1.2,
+                      ),
+                      itemCount: menuItems.length,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemBuilder: (context, index) {
+                        final item = menuItems[index];
+                        return AnimationConfiguration.staggeredGrid(
+                          position: index,
+                          columnCount: 2,
+                          duration: const Duration(milliseconds: 375),
+                          child: ScaleAnimation(
+                            child: FadeInAnimation(
+                              child: _DashboardCard(
+                                icon: item['icon'],
+                                label: item['label'],
+                                onTap: item['route'] != null ? () => context.go(item['route']) : null,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
         },
       ),
     );
   }
 
-  Widget _buildDashboardContent() {
-    final theme = Theme.of(context);
-
-    // 2. Daftar item menu diperbarui
-    final List<Map<String, dynamic>> menuItems = [
-      {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
-      {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
-      {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'},
-      {'icon': Icons.book_outlined, 'label': 'Mata Pelajaran', 'route': '/admin/manage-subjects'},
-      {'icon': Icons.calendar_today_outlined, 'label': 'Tahun Ajaran', 'route': '/admin/manage-academic-years'}, // Menu Baru
-      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
-    ];
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        _refreshData();
-      },
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Ringkasan', style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 16),
-            // 3. Kartu statistik direfaktor dengan StreamBuilder bertingkat
-            _buildStatCards(), 
-            const SizedBox(height: 24),
-            Text('Menu Manajemen', style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 16),
-            AnimationLimiter(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16.0,
-                  mainAxisSpacing: 16.0,
-                  childAspectRatio: 1.2,
-                ),
-                itemCount: menuItems.length,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemBuilder: (context, index) {
-                  final item = menuItems[index];
-                  return AnimationConfiguration.staggeredGrid(
-                    position: index,
-                    columnCount: 2,
-                    duration: const Duration(milliseconds: 375),
-                    child: ScaleAnimation(
-                      child: FadeInAnimation(
-                        child: _DashboardCard(
-                          icon: item['icon'],
-                          label: item['label'],
-                          onTap: item['route'] != null ? () => context.go(item['route']) : null,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // 4. Widget baru untuk membangun kartu statistik
   Widget _buildStatCards() {
     final studentCount = context.watch<StudentProvider>().students.length;
     final teacherCount = context.watch<TeacherProvider>().teachers.length;
@@ -176,7 +168,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 crossAxisCount: 2,
                 mainAxisSpacing: 16.0,
                 crossAxisSpacing: 16.0,
-                childAspectRatio: 2.5, // Disesuaikan agar lebih pas
+                childAspectRatio: 2.5, 
               ),
               itemCount: statCards.length,
               shrinkWrap: true,

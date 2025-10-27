@@ -19,7 +19,21 @@ class ClassProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  // --- OPERASI CRUD DASAR ---
+  // STREAM BARU untuk realtime data kelas
+  Stream<List<Class>> get classesStream {
+    return _firestore
+        .collection(_collectionPath)
+        .orderBy('name')
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs.map((doc) => Class.fromMap(doc.id, doc.data())).toList();
+    }).handleError((e, s) {
+      _handleError('Gagal mengambil data kelas secara real-time: $e', s, e);
+      return []; // Mengembalikan list kosong jika terjadi error
+    });
+  }
+
+  // --- OPERASI CRUD DASAR (tetap ada untuk kompatibilitas) ---
   Future<void> fetchClasses() async {
     if (_isLoading) return;
     _setLoading(true);
@@ -37,7 +51,7 @@ class ClassProvider with ChangeNotifier {
   Future<bool> addClass(Class newClass) async {
     try {
       await _firestore.collection(_collectionPath).add(newClass.toMap());
-      await fetchClasses();
+      await fetchClasses(); // Refresh list manual
       return true;
     } catch (e, s) {
       _handleError('Gagal menambahkan kelas: $e', s, e);
@@ -48,7 +62,7 @@ class ClassProvider with ChangeNotifier {
   Future<bool> updateClass(Class updatedClass) async {
     try {
       await _firestore.collection(_collectionPath).doc(updatedClass.id).update(updatedClass.toMap());
-      await fetchClasses();
+      await fetchClasses(); // Refresh list manual
       return true;
     } catch (e, s) {
       _handleError('Gagal memperbarui kelas: $e', s, e);
@@ -77,7 +91,6 @@ class ClassProvider with ChangeNotifier {
       _classes.removeWhere((c) => c.id == classId);
       notifyListeners();
 
-      // Refresh student data as well
       await studentProvider.fetchStudents(); 
       
       return true;
@@ -88,7 +101,6 @@ class ClassProvider with ChangeNotifier {
   }
 
   // --- MANAJEMEN SISWA DI KELAS ---
-  // -- PERBAIKAN: Menambahkan StudentProvider untuk refresh data siswa --
   Future<bool> addStudentsToClass(String classId, List<String> studentIds, StudentProvider studentProvider) async {
     try {
       WriteBatch batch = _firestore.batch();
@@ -102,7 +114,6 @@ class ClassProvider with ChangeNotifier {
       
       await batch.commit();
       
-      // Refresh data kelas dan siswa untuk sinkronisasi state
       await fetchClasses();
       await studentProvider.fetchStudents();
 
@@ -113,7 +124,6 @@ class ClassProvider with ChangeNotifier {
     }
   }
 
-  // -- PERBAIKAN: Menambahkan StudentProvider untuk refresh data siswa --
   Future<bool> removeStudentFromClass(String classId, String studentId, StudentProvider studentProvider) async {
     try {
       WriteBatch batch = _firestore.batch();
@@ -125,7 +135,6 @@ class ClassProvider with ChangeNotifier {
       
       await batch.commit();
       
-      // Refresh data kelas dan siswa untuk sinkronisasi state
       await fetchClasses();
       await studentProvider.fetchStudents();
       

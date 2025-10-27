@@ -20,7 +20,8 @@ import '../../features/admin/presentation/pages/add_class_page.dart';
 import '../../features/admin/presentation/pages/edit_class_page.dart';
 import '../../features/admin/presentation/pages/class_details_page.dart';
 import '../../features/admin/presentation/pages/subject_list_page.dart';
-import '../../features/admin/presentation/pages/academic_year_list_page.dart'; // Impor halaman tahun ajaran
+import '../../features/admin/presentation/pages/academic_year_list_page.dart';
+import '../../features/admin/presentation/pages/schedule_management_page.dart'; // Impor halaman jadwal
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
 import '../../features/teacher/presentation/pages/teacher_main_page.dart';
 import '../../features/teacher/presentation/pages/teacher_student_list_page.dart';
@@ -73,7 +74,6 @@ class AppRouter {
                   : const _ErrorPage(message: 'Data guru tidak ditemukan.');
             },
           ),
-          // Rute Manajemen Kelas dengan Detail
           GoRoute(
             path: '/admin/manage-classes',
             builder: (context, state) => const ClassListPage(),
@@ -109,10 +109,14 @@ class AppRouter {
             path: '/admin/manage-subjects',
             builder: (context, state) => const SubjectListPage(),
           ),
-          // -- RUTE BARU UNTUK MANAJEMEN TAHUN AJARAN --
           GoRoute(
             path: '/admin/manage-academic-years',
             builder: (context, state) => const AcademicYearListPage(),
+          ),
+          // -- RUTE BARU UNTUK MANAJEMEN JADWAL --
+          GoRoute(
+            path: '/admin/manage-schedules',
+            builder: (context, state) => const ScheduleManagementPage(),
           ),
         ],
       ),
@@ -135,7 +139,6 @@ class AppRouter {
     redirect: _redirectLogic,
   );
 
-  // Helper untuk rute CRUD (tidak perlu diubah)
   GoRoute _buildAdminCrudRoute({
     required String basePath,
     required Widget listView,
