@@ -27,14 +27,27 @@ class _StudentListPageState extends State<StudentListPage> {
   }
 
   Future<void> _fetchAllData() async {
+    final studentProvider = context.read<StudentProvider>();
+    final classProvider = context.read<ClassProvider>();
     await Future.wait([
-      context.read<StudentProvider>().fetchStudents(),
-      context.read<ClassProvider>().fetchClasses(),
+      studentProvider.fetchStudents(),
+      classProvider.fetchClasses(),
     ]);
   }
 
   Future<void> _refreshData() async {
-    await _fetchAllData();
+    setState(() {
+      _dataFuture = _fetchAllData();
+    });
+    await _dataFuture;
+  }
+
+  // PERBAIKAN: Menggunakan Future<Object?> yang dikembalikan oleh context.push()
+  Future<void> _navigateAndRefresh(Future<Object?> Function() navigateAction) async {
+    // Tunggu hingga halaman add/edit ditutup (di-pop).
+    await navigateAction();
+    // Setelah kembali, muat ulang data.
+    _refreshData();
   }
 
   Future<void> _showDeleteConfirmationDialog(StudentProvider studentProvider, Student student) async {
@@ -72,6 +85,9 @@ class _StudentListPageState extends State<StudentListPage> {
             backgroundColor: success ? Colors.green : theme.colorScheme.error,
           ),
         );
+        if (success) {
+          _refreshData();
+        }
       }
     }
   }
@@ -85,7 +101,8 @@ class _StudentListPageState extends State<StudentListPage> {
           IconButton(
             icon: const Icon(Icons.add_circle_outline, size: 28),
             tooltip: 'Tambah Siswa',
-            onPressed: () => context.go('/admin/manage-students/add'),
+            // PERBAIKAN: Menggunakan context.push() yang mengembalikan Future
+            onPressed: () => _navigateAndRefresh(() => context.push('/admin/manage-students/add')),
           ),
           const SizedBox(width: 8),
         ],
@@ -166,7 +183,8 @@ class _StudentListPageState extends State<StudentListPage> {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       child: InkWell(
-        onTap: () => context.go('/admin/manage-students/edit', extra: student),
+        // PERBAIKAN: Menggunakan context.push() yang mengembalikan Future
+        onTap: () => _navigateAndRefresh(() => context.push('/admin/manage-students/edit', extra: student)),
         borderRadius: BorderRadius.circular(12.0),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -204,13 +222,13 @@ class _StudentListPageState extends State<StudentListPage> {
                       avatar: Icon(
                         hasClass ? Icons.class_outlined : Icons.do_not_disturb_on_outlined,
                         size: 16,
-                        color: hasClass ? theme.colorScheme.secondary : theme.colorScheme.onSurface.withAlpha(153), // PERBAIKAN
+                        color: hasClass ? theme.colorScheme.secondary : theme.colorScheme.onSurface.withAlpha(153),
                       ),
                       label: Text(
                         hasClass ? studentClass.name : 'Tanpa Kelas',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      backgroundColor: hasClass ? theme.colorScheme.secondaryContainer.withAlpha(128) : theme.colorScheme.surfaceContainerHighest, // PERBAIKAN
+                      backgroundColor: hasClass ? theme.colorScheme.secondaryContainer.withAlpha(128) : theme.colorScheme.surfaceContainerHighest,
                       padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 0),
                       labelPadding: const EdgeInsets.only(left: 4.0),
                       side: BorderSide.none,

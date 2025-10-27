@@ -182,7 +182,7 @@ class _ClassListPageState extends State<ClassListPage> {
         opacity: isDeleting ? 0.5 : 1.0,
         child: InkWell(
           borderRadius: BorderRadius.circular(16.0),
-          onTap: () => context.go('/admin/manage-classes/details/${classData.id}'),
+          onTap: () => context.go('/admin/manage-classes/${classData.id}'),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
