@@ -7,6 +7,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/student_provider.dart';
 import '../providers/teacher_provider.dart';
 import '../providers/class_provider.dart';
+import '../providers/subject_provider.dart'; // Import SubjectProvider
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -25,6 +26,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   Future<void> _fetchAllData() async {
+    // Tidak perlu fetch data mata pelajaran di sini karena kita menggunakan Stream
     await Future.wait([
       context.read<StudentProvider>().fetchStudents(),
       context.read<TeacherProvider>().fetchTeachers(),
@@ -90,6 +92,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
       {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
       {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'},
+      {'icon': Icons.book_outlined, 'label': 'Mata Pelajaran', 'route': '/admin/manage-subjects'}, // Menu Baru
       {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
     ];
 
@@ -105,18 +108,26 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           children: [
             Text('Ringkasan', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 16.0,
-              crossAxisSpacing: 16.0,
-              childAspectRatio: 2.5,
-              children: [
-                _StatCard(title: 'Total Siswa', count: studentCount.toString(), icon: Icons.people_outline, color: Colors.blue),
-                _StatCard(title: 'Total Guru', count: teacherCount.toString(), icon: Icons.school_outlined, color: Colors.orange),
-                _StatCard(title: 'Total Kelas', count: classCount.toString(), icon: Icons.class_outlined, color: Colors.green),
-              ],
+            // --- StreamBuilder untuk stat card mata pelajaran ---
+            StreamBuilder<List<dynamic>>(
+              stream: context.watch<SubjectProvider>().subjectsStream,
+              builder: (context, snapshot) {
+                final subjectCount = snapshot.hasData ? snapshot.data!.length : 0;
+                return GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 16.0,
+                  crossAxisSpacing: 16.0,
+                  childAspectRatio: 2.5,
+                  children: [
+                    _StatCard(title: 'Total Siswa', count: studentCount.toString(), icon: Icons.people_outline, color: Colors.blue),
+                    _StatCard(title: 'Total Guru', count: teacherCount.toString(), icon: Icons.school_outlined, color: Colors.orange),
+                    _StatCard(title: 'Total Kelas', count: classCount.toString(), icon: Icons.class_outlined, color: Colors.green),
+                    _StatCard(title: 'Total Mapel', count: subjectCount.toString(), icon: Icons.book_outlined, color: Colors.purple), // Card Baru
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 24),
             Text('Menu Manajemen', style: theme.textTheme.headlineSmall),
@@ -173,14 +184,14 @@ class _StatCard extends StatelessWidget {
       elevation: 2.0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.0),
-        side: BorderSide(color: theme.dividerColor.withAlpha(128), width: 1), // PERBAIKAN
+        side: BorderSide(color: theme.dividerColor.withAlpha(128), width: 1),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: color.withAlpha(38), // PERBAIKAN
+              backgroundColor: color.withAlpha(38),
               child: Icon(icon, color: color, size: 24),
             ),
             const SizedBox(width: 12),
@@ -218,7 +229,7 @@ class _DashboardCard extends StatelessWidget {
 
     return Card(
       elevation: isEnabled ? 2.0 : 0.0,
-      color: isEnabled ? theme.cardColor : theme.disabledColor.withAlpha(13), // PERBAIKAN
+      color: isEnabled ? theme.cardColor : theme.disabledColor.withAlpha(13),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),
@@ -229,7 +240,7 @@ class _DashboardCard extends StatelessWidget {
             Icon(
               icon,
               size: 40,
-              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withAlpha(102), // PERBAIKAN
+              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withAlpha(102),
             ),
             const SizedBox(height: 12),
             Padding(
@@ -239,7 +250,7 @@ class _DashboardCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withAlpha(153), // PERBAIKAN
+                  color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withAlpha(153),
                 ),
               ),
             ),

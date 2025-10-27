@@ -8,7 +8,8 @@ import 'src/core/theme/app_theme.dart';
 import 'src/features/auth/presentation/providers/auth_provider.dart';
 import 'src/features/admin/presentation/providers/student_provider.dart';
 import 'src/features/admin/presentation/providers/teacher_provider.dart';
-import 'src/features/admin/presentation/providers/class_provider.dart'; // Impor ClassProvider
+import 'src/features/admin/presentation/providers/class_provider.dart';
+import 'src/features/admin/presentation/providers/subject_provider.dart'; // 1. Impor SubjectProvider
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +22,8 @@ void main() async {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => StudentProvider()),
         ChangeNotifierProvider(create: (_) => TeacherProvider()),
-        ChangeNotifierProvider(create: (_) => ClassProvider()), // Daftarkan ClassProvider
+        ChangeNotifierProvider(create: (_) => ClassProvider()),
+        ChangeNotifierProvider(create: (_) => SubjectProvider()), // 2. Daftarkan SubjectProvider
       ],
       child: const MyApp(),
     ),

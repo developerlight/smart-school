@@ -10,6 +10,15 @@
 
 ## 2. Rencana & Kemajuan Saat Ini
 
+### Fase 9: Manajemen Mata Pelajaran (CRUD)
+
+*   **Tujuan:** Membangun fondasi untuk data master "Mata Pelajaran". Fitur ini memungkinkan admin untuk mengelola daftar mata pelajaran yang akan digunakan di seluruh sistem, seperti pada fitur penjadwalan atau penilaian di masa depan.
+*   **Rencana Aksi:**
+    1.  **Model & Provider:** Membuat model data `Subject` dan `SubjectProvider` untuk menangani operasi CRUD (Create, Read, Update, Delete) ke Firestore.
+    2.  **Halaman Manajemen:** Membuat halaman utama untuk menampilkan daftar semua mata pelajaran, lengkap dengan tombol aksi (tambah, edit, hapus).
+    3.  **Formulir Input:** Mendesain dan mengimplementasikan formulir untuk menambah dan mengedit mata pelajaran.
+    4.  **Integrasi Navigasi:** Mendaftarkan halaman-halaman baru ke dalam `go_router` dan menambahkan entri navigasi di dasbor admin.
+
 ### Fase 8: Finalisasi & Penyerahan Proyek
 
 *   **Tujuan:** Menyelesaikan siklus pengembangan dengan membersihkan kode, memoles UI, dan membuat dokumentasi akhir. Ini akan memastikan proyek berada dalam kondisi yang sangat baik, mudah dipahami, dan siap untuk pengembangan di masa depan atau diserahkan kepada tim lain.

@@ -18,7 +18,8 @@ import '../../features/admin/presentation/pages/edit_teacher_page.dart';
 import '../../features/admin/presentation/pages/class_list_page.dart';
 import '../../features/admin/presentation/pages/add_class_page.dart';
 import '../../features/admin/presentation/pages/edit_class_page.dart';
-import '../../features/admin/presentation/pages/class_details_page.dart'; // Impor halaman baru
+import '../../features/admin/presentation/pages/class_details_page.dart';
+import '../../features/admin/presentation/pages/subject_list_page.dart'; // Impor halaman subject
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
 import '../../features/teacher/presentation/pages/teacher_main_page.dart';
 import '../../features/teacher/presentation/pages/teacher_student_list_page.dart';
@@ -91,9 +92,8 @@ class AppRouter {
                       : const _ErrorPage(message: 'Data kelas tidak ditemukan.');
                 },
               ),
-              // -- RUTE BARU UNTUK DETAIL KELAS --
               GoRoute(
-                path: ':classId', // Menggunakan path parameter
+                path: ':classId', 
                 pageBuilder: (context, state) {
                   final classId = state.pathParameters['classId']!;
                   return CupertinoPage(
@@ -104,6 +104,11 @@ class AppRouter {
               ),
             ],
           ),
+          // -- RUTE BARU UNTUK MANAJEMEN MATA PELAJARAN --
+          GoRoute(
+            path: '/admin/manage-subjects',
+            builder: (context, state) => const SubjectListPage(),
+          ),
         ],
       ),
       // TEACHER
@@ -111,7 +116,7 @@ class AppRouter {
         builder: (context, state, child) => TeacherMainPage(child: child),
         routes: [
           GoRoute(path: '/teacher', builder: (context, state) => const TeacherHomePage()),
-          GoRoute(path: '/teacher/students', builder: (context, state) => const TeacherStudentListPage()),
+          GoRoute(path: ' /teacher/students', builder: (context, state) => const TeacherStudentListPage()),
         ],
       ),
       // STUDENT
