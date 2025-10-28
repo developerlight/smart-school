@@ -10,17 +10,20 @@
 
 ## 2. Rencana Pengembangan Saat Ini
 
-### Fase 8: Manajemen Jadwal Pelajaran (Baru)
+### Fase 9: Manajemen Absensi (Baru)
 
-*   **Tujuan:** Menghubungkan semua data master (Kelas, Guru, Mata Pelajaran, Tahun Ajaran) dengan membuat fitur penjadwalan. Ini adalah fitur inti yang akan memungkinkan admin untuk menetapkan jadwal pelajaran yang lengkap untuk setiap kelas.
+*   **Tujuan:** Memberikan kemampuan kepada guru (terutama wali kelas) untuk mencatat kehadiran siswa setiap hari. Ini adalah fitur transaksional pertama yang akan membuat aplikasi menjadi alat operasional harian yang aktif.
 *   **Rencana Aksi:**
-    1.  **Model & UI Desain:** Membuat model data `ClassSchedule` dan merancang UI yang intuitif untuk menampilkan jadwal pelajaran per kelas (kemungkinan dikelompokkan per hari).
-    2.  **Halaman Manajemen:** Membuat halaman di mana admin dapat memilih kelas terlebih dahulu, kemudian melihat dan mengelola jadwal untuk kelas tersebut.
-    3.  **Formulir Jadwal:** Mendesain formulir untuk menambah atau mengedit entri jadwal, lengkap dengan dropdown untuk memilih Hari, Mata Pelajaran, Guru, serta input untuk Jam Mulai dan Jam Selesai.
-    4.  **Provider & Logika Bisnis:** Membuat `ScheduleProvider` yang akan menangani semua logika CRUD (Create, Read, Update, Delete) untuk jadwal pelajaran, serta mengambil data yang relevan (seperti daftar guru dan mata pelajaran) untuk ditampilkan di formulir.
-    5.  **Integrasi:** Menambahkan menu "Manajemen Jadwal" di dasbor admin dan mendaftarkan semua rute yang diperlukan di `go_router`.
+    1.  **Model & Struktur Data:** Membuat entitas `Attendance` dan mendefinisikan struktur koleksi `attendances` di Firestore. Setiap entri akan mencatat `studentId`, `classId`, `date`, `status`, dan `notes`.
+    2.  **Provider & Logika Bisnis:** Mengembangkan `AttendanceProvider` yang akan menangani logika untuk mengambil daftar siswa di kelas, menyimpan data absensi, dan mengambil riwayat absensi.
+    3.  **UI Absensi untuk Guru:** Mendesain halaman di mana wali kelas dapat melihat daftar siswanya dan dengan mudah menandai status kehadiran (Hadir, Sakit, Izin, Alpa) untuk tanggal yang dipilih.
+    4.  **Integrasi Dasbor Guru:** Menambahkan menu atau tombol "Manajemen Absensi" pada dasbor guru.
+    5.  **Navigasi & Rute:** Mendaftarkan semua rute yang diperlukan untuk fitur absensi di `go_router`.
 
 ## 3. Fitur yang Telah Diimplementasikan
+
+### Fase 8: Manajemen Jadwal Pelajaran (Selesai)
+*   **Hasil:** Admin dapat membuat, melihat, mengedit, dan menghapus jadwal pelajaran untuk setiap kelas. Fitur ini secara cerdas menghubungkan data Guru, Mata Pelajaran, dan Kelas, serta menyediakan antarmuka yang jelas dan terorganisir, dikelompokkan per hari.
 
 ### Fase 7: Manajemen Tahun Ajaran (Selesai)
 *   **Hasil:** Admin kini dapat mengelola (CRUD) data master tahun ajaran. Fitur krusial untuk menetapkan satu tahun ajaran sebagai "aktif" telah diimplementasikan, memastikan bahwa fitur penjadwalan dan absensi di masa depan beroperasi dalam konteks tahun ajaran yang benar.

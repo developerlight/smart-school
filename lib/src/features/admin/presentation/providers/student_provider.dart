@@ -14,28 +14,18 @@ class StudentProvider with ChangeNotifier {
   final String _usersCollection = 'users';
   final String _classesCollection = 'classes';
 
-  List<Student> _students = [];
   bool _isLoading = false;
   String? _error;
 
-  List<Student> get students => _students;
   bool get isLoading => _isLoading;
   String? get error => _error;
-
-  Future<void> fetchStudents() async {
-    if (_isLoading) return;
-    _setLoading(true);
-    try {
-      final snapshot = await _firestore.collection(_studentsCollection).orderBy('name').get();
-      _students = snapshot.docs.map((doc) => Student.fromFirestore(doc)).toList();
-      _setError(null);
-    } catch (e, s) {
-      _handleError("Gagal mengambil data siswa: $e", s, e);
-    } finally {
-      _setLoading(false);
-    }
-  }
   
+  Stream<List<Student>> get studentsStream {
+    return _firestore.collection(_studentsCollection).orderBy('name').snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) => Student.fromFirestore(doc)).toList();
+    });
+  }
+
   Stream<List<Student>> getStudentsByClassId(String classId) {
     return _firestore
         .collection(_studentsCollection)
@@ -60,22 +50,12 @@ class StudentProvider with ChangeNotifier {
         });
   }
 
-  Student? findStudentByEmail(String? email) {
-    if (email == null || _students.isEmpty) return null;
-    try {
-      return _students.firstWhere((student) => student.email.toLowerCase() == email.toLowerCase());
-    } catch (e) {
-      return null;
-    }
-  }
-
-  // PERBAIKAN: Menerima password
   Future<bool> addStudent({ required String name, required String nis, required String email, required String password }) async {
     _setLoading(true);
     try {
       UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
         email: email,
-        password: password, // Menggunakan password dari form
+        password: password, 
       );
       User? user = userCredential.user;
 

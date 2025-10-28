@@ -27,10 +27,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   Future<void> _fetchAllData() async {
+    // Dapatkan instance provider tanpa listen untuk pemanggilan data awal
+    final studentProvider = context.read<StudentProvider>();
+    final teacherProvider = context.read<TeacherProvider>();
+    final classProvider = context.read<ClassProvider>();
+
     await Future.wait([
-      context.read<StudentProvider>().fetchStudents(),
-      context.read<TeacherProvider>().fetchTeachers(),
-      context.read<ClassProvider>().fetchClasses(),
+      studentProvider.fetchStudents(),
+      teacherProvider.fetchTeachers(),
+      classProvider.fetchClasses(),
     ]);
   }
 
@@ -44,14 +49,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    // Daftar menu yang ditampilkan di dasbor admin
     final List<Map<String, dynamic>> menuItems = [
       {'icon': Icons.people_alt_outlined, 'label': 'Manajemen Siswa', 'route': '/admin/manage-students'},
       {'icon': Icons.school_outlined, 'label': 'Manajemen Guru', 'route': '/admin/manage-teachers'},
       {'icon': Icons.class_outlined, 'label': 'Manajemen Kelas', 'route': '/admin/manage-classes'},
       {'icon': Icons.book_outlined, 'label': 'Mata Pelajaran', 'route': '/admin/manage-subjects'},
       {'icon': Icons.calendar_today_outlined, 'label': 'Tahun Ajaran', 'route': '/admin/manage-academic-years'},
-      {'icon': Icons.schedule_outlined, 'label': 'Manajemen Jadwal', 'route': '/admin/manage-schedules'}, // Menu Baru
-      {'icon': Icons.assessment_outlined, 'label': 'Laporan', 'route': null},
+      {'icon': Icons.schedule_outlined, 'label': 'Manajemen Jadwal', 'route': '/admin/manage-schedules'},
+      // PERUBAHAN: Menu laporan yang lama diganti dengan laporan absensi yang fungsional
+      {'icon': Icons.assessment_outlined, 'label': 'Laporan Absensi', 'route': '/admin/attendance-report'},
     ];
 
     return Scaffold(
@@ -77,7 +84,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Gagal memuat data dasbor.'),
+                  Text('Gagal memuat data: ${snapshot.error}'),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _refreshData,
@@ -142,6 +149,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   Widget _buildStatCards() {
+    // Menggunakan watch untuk memastikan widget ini rebuild saat data berubah
     final studentCount = context.watch<StudentProvider>().students.length;
     final teacherCount = context.watch<TeacherProvider>().teachers.length;
     final classCount = context.watch<ClassProvider>().classes.length;
@@ -243,6 +251,7 @@ class _DashboardCard extends StatelessWidget {
     return Card(
       elevation: isEnabled ? 2.0 : 0.0,
       color: isEnabled ? theme.cardColor : theme.disabledColor.withAlpha(13),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),

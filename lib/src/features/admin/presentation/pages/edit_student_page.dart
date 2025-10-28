@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/student.dart';
+import '../../domain/entities/class.dart';
 import '../providers/student_provider.dart';
-import '../../../../shared/widgets/form_title.dart';
+import '../providers/class_provider.dart';
 
 class EditStudentPage extends StatefulWidget {
   final Student student;
+
   const EditStudentPage({super.key, required this.student});
 
   @override
@@ -19,8 +20,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
   late TextEditingController _nameController;
   late TextEditingController _nisController;
   late TextEditingController _emailController;
-
-  bool _isLoading = false;
+  String? _selectedClassId;
 
   @override
   void initState() {
@@ -28,6 +28,7 @@ class _EditStudentPageState extends State<EditStudentPage> {
     _nameController = TextEditingController(text: widget.student.name);
     _nisController = TextEditingController(text: widget.student.nis);
     _emailController = TextEditingController(text: widget.student.email);
+    _selectedClassId = widget.student.classId;
   }
 
   @override
@@ -38,103 +39,96 @@ class _EditStudentPageState extends State<EditStudentPage> {
     super.dispose();
   }
 
-  Future<void> _updateStudent() async {
-    FocusScope.of(context).unfocus();
-
+  void _submitForm() async {
     if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
+      final studentProvider = context.read<StudentProvider>();
+      final navigator = Navigator.of(context);
 
-      final success = await Provider.of<StudentProvider>(context, listen: false).updateStudent(
+      final success = await studentProvider.updateStudent(
         id: widget.student.id,
-        name: _nameController.text.trim(),
-        nis: _nisController.text.trim(),
-        email: _emailController.text.trim(),
+        name: _nameController.text,
+        nis: _nisController.text,
+        email: _emailController.text, 
       );
-
-      if (mounted) {
-        if (success) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Data siswa berhasil diperbarui!'), backgroundColor: Colors.green),
-          );
-          context.pop();
-        } else {
-          final error = context.read<StudentProvider>().error ?? "Terjadi kesalahan yang tidak diketahui";
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Gagal memperbarui data: $error'), backgroundColor: Theme.of(context).colorScheme.error),
-          );
-        }
-      }
       
-      setState(() => _isLoading = false);
+      if(success && navigator.canPop()){
+         navigator.pop();
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final classProvider = context.watch<ClassProvider>();
+    final studentProvider = context.watch<StudentProvider>();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit Data Siswa'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+        padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const FormTitle(title: 'Informasi Pribadi'),
-              const SizedBox(height: 24),
-              _buildTextField(
+            children: <Widget>[
+              TextFormField(
                 controller: _nameController,
-                labelText: 'Nama Lengkap',
-                prefixIcon: Icons.person_outline,
-                validator: (value) => value!.trim().isEmpty ? 'Nama tidak boleh kosong' : null,
+                decoration: const InputDecoration(labelText: 'Nama Lengkap', border: OutlineInputBorder()),
+                validator: (value) => value!.isEmpty ? 'Nama tidak boleh kosong' : null,
               ),
-              const SizedBox(height: 20),
-              _buildTextField(
+              const SizedBox(height: 16),
+              TextFormField(
                 controller: _nisController,
-                labelText: 'Nomor Induk Siswa (NIS)',
-                prefixIcon: Icons.numbers_outlined,
-                keyboardType: TextInputType.number,
-                validator: (value) => value!.trim().isEmpty ? 'NIS tidak boleh kosong' : null,
+                decoration: const InputDecoration(labelText: 'NIS (Nomor Induk Siswa)', border: OutlineInputBorder()),
+                validator: (value) => value!.isEmpty ? 'NIS tidak boleh kosong' : null,
               ),
-              const SizedBox(height: 32),
-
-              const FormTitle(title: 'Informasi Akun'),
-              const SizedBox(height: 24),
-              _buildTextField(
+              const SizedBox(height: 16),
+              TextFormField(
                 controller: _emailController,
-                labelText: 'Email',
-                prefixIcon: Icons.email_outlined,
+                decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder(), filled: true, fillColor: Color.fromARGB(255, 235, 235, 235)),
+                keyboardType: TextInputType.emailAddress,
                 enabled: false,
               ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Text(
-                  'Perubahan email dan password tidak dapat dilakukan di halaman ini.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                ),
+              const SizedBox(height: 16),
+              StreamBuilder<List<Class>>(
+                stream: classProvider.classesStream,
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  var classes = snapshot.data!;
+                  
+                  if (_selectedClassId != null && !classes.any((c) => c.id == _selectedClassId)) {
+                     _selectedClassId = null;
+                  }
+                  return DropdownButtonFormField<String>(
+                    value: _selectedClassId,
+                    decoration: const InputDecoration(labelText: 'Kelas Saat Ini', border: OutlineInputBorder(), filled: true, fillColor: Color.fromARGB(255, 235, 235, 235)),
+                    items: classes.map((c) {
+                      return DropdownMenuItem(value: c.id, child: Text(c.name));
+                    }).toList(),
+                    onChanged: null, // Don't allow changing class from here, do it from class management
+                  );
+                },
               ),
-              const SizedBox(height: 40),
-              
+              const SizedBox(height: 32),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  backgroundColor: theme.colorScheme.primary,
-                  foregroundColor: theme.colorScheme.onPrimary,
+                onPressed: studentProvider.isLoading ? null : _submitForm,
+                child: studentProvider.isLoading 
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) 
+                  : const Text('Simpan Perubahan'),
+              ),
+               const SizedBox(height: 12),
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                label: const Text('Hapus Siswa', style: TextStyle(color: Colors.red)),
+                onPressed: () => _confirmDelete(context, studentProvider, classProvider),
+                style: TextButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  side: BorderSide(color: Colors.red.withAlpha(100)),
                 ),
-                onPressed: _isLoading ? null : _updateStudent,
-                child: _isLoading
-                    ? const SizedBox(
-                        height: 24, 
-                        width: 24, 
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3)
-                      )
-                    : const Text('SIMPAN PERUBAHAN', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -143,27 +137,30 @@ class _EditStudentPageState extends State<EditStudentPage> {
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String labelText,
-    required IconData prefixIcon,
-    String? Function(String?)? validator,
-    TextInputType? keyboardType,
-    bool enabled = true,
-  }) {
-    return TextFormField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: labelText,
-        prefixIcon: Icon(prefixIcon),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        filled: true,
-        fillColor: enabled ? null : Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
+    void _confirmDelete(BuildContext context, StudentProvider studentProvider, ClassProvider classProvider) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Konfirmasi Hapus'),
+        content: Text('Anda yakin ingin menghapus siswa "${widget.student.name}"? Tindakan ini akan menghapus akun login siswa dan tidak dapat dibatalkan.'),
+        actions: [
+          TextButton(
+            child: const Text('Batal'),
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+                final navigator = Navigator.of(ctx);
+                final mainNavigator = Navigator.of(context);
+                await studentProvider.deleteStudent(widget.student.id, classProvider);
+                navigator.pop(); // Close dialog
+                mainNavigator.pop(); // Go back from edit page
+            },
+            child: const Text('Hapus'),
+          ),
+        ],
       ),
-      keyboardType: keyboardType,
-      validator: validator,
-      enabled: enabled,
-      textInputAction: enabled ? TextInputAction.next : TextInputAction.none,
     );
   }
 }

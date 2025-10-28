@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../admin/presentation/providers/student_provider.dart';
@@ -20,7 +21,6 @@ class _StudentHomePageState extends State<StudentHomePage> {
   @override
   void initState() {
     super.initState();
-    // Ambil data siswa jika belum ada saat halaman dibuka
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<StudentProvider>().fetchStudents();
     });
@@ -64,7 +64,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 details: 'Hubungi admin sekolah untuk memasukkan Anda ke kelas yang sesuai.',
               ),
             const SizedBox(height: 24),
-            _buildAcademicMenu(theme),
+            _buildAcademicMenu(context, theme),
           ],
         ),
       ),
@@ -92,9 +92,9 @@ class _StudentHomePageState extends State<StudentHomePage> {
             else if (student != null)
                Chip(
                   label: Text('NIS: ${student.nis}'),
-                  backgroundColor: theme.colorScheme.primary.withAlpha(26), // PERBAIKAN
+                  backgroundColor: theme.colorScheme.primary.withAlpha(26),
                   labelStyle: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
-                  side: BorderSide(color: theme.colorScheme.primary.withAlpha(77)), // PERBAIKAN
+                  side: BorderSide(color: theme.colorScheme.primary.withAlpha(77)),
                 )
             else
               const Text('Gagal memuat detail siswa. Coba refresh halaman.'),
@@ -145,11 +145,11 @@ class _StudentHomePageState extends State<StudentHomePage> {
     );
   }
 
-  Widget _buildAcademicMenu(ThemeData theme) {
+  Widget _buildAcademicMenu(BuildContext context, ThemeData theme) {
     final List<Map<String, dynamic>> menuItems = [
       {'icon': Icons.calendar_today_outlined, 'label': 'Jadwal Pelajaran', 'route': null},
       {'icon': Icons.grading_outlined, 'label': 'Lihat Nilai', 'route': null},
-      {'icon': Icons.check_circle_outline, 'label': 'Absensi', 'route': null},
+      {'icon': Icons.check_circle_outline, 'label': 'Absensi', 'route': '/student/attendance-detail'},
       {'icon': Icons.payment_outlined, 'label': 'Info Pembayaran', 'route': null},
     ];
 
@@ -173,7 +173,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
             return _DashboardCard(
               icon: item['icon'],
               label: item['label'],
-              onTap: item['route'] != null ? () {} : null,
+              onTap: item['route'] != null ? () => context.go(item['route']) : null,
             );
           },
         ),
@@ -196,7 +196,7 @@ class _DashboardCard extends StatelessWidget {
 
     return Card(
       elevation: isEnabled ? 2 : 0,
-      color: isEnabled ? theme.cardColor : theme.disabledColor.withAlpha(13), // PERBAIKAN
+      color: isEnabled ? theme.cardColor : theme.disabledColor.withAlpha(13),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12.0),
@@ -206,12 +206,12 @@ class _DashboardCard extends StatelessWidget {
             Icon(
               icon,
               size: 40,
-              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withAlpha(102), // PERBAIKAN
+              color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.onSurface.withAlpha(102),
             ),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: Text(label, textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withAlpha(153))), // PERBAIKAN
+              child: Text(label, textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: isEnabled ? theme.colorScheme.onSurface : theme.colorScheme.onSurface.withAlpha(153))),
             ),
           ],
         ),

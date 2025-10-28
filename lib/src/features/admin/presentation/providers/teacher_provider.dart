@@ -11,12 +11,16 @@ class TeacherProvider with ChangeNotifier {
   final String _usersCollectionPath = 'users';
 
   bool _isLoading = false;
-  List<Teacher> _teachers = [];
   String? _error;
 
   bool get isLoading => _isLoading;
-  List<Teacher> get teachers => _teachers;
   String? get error => _error;
+
+  Stream<List<Teacher>> get teachersStream {
+    return _firestore.collection(_collectionPath).snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) => Teacher.fromFirestore(doc)).toList();
+    });
+  }
 
   void _setLoading(bool loading) {
     _isLoading = loading;
@@ -25,23 +29,6 @@ class TeacherProvider with ChangeNotifier {
 
   void _clearError() {
     _error = null;
-  }
-
-  // Mengambil data guru dari Firestore
-  Future<void> fetchTeachers() async {
-    _setLoading(true);
-    try {
-      final snapshot = await _firestore.collection(_collectionPath).get();
-      _teachers = snapshot.docs.map((doc) => Teacher.fromFirestore(doc)).toList();
-      _clearError();
-    } catch (e) {
-      _error = 'Gagal mengambil data guru: $e';
-      if (kDebugMode) {
-        print(_error);
-      }
-    } finally {
-      _setLoading(false);
-    }
   }
 
   // Menambah guru baru ke Firebase
@@ -72,8 +59,6 @@ class TeacherProvider with ChangeNotifier {
       final newTeacher = Teacher(id: uid, name: name, nik: nik, email: email);
       await _firestore.collection(_collectionPath).doc(uid).set(newTeacher.toFirestore());
 
-      // 4. Tambahkan ke state lokal & perbarui UI
-      _teachers.add(newTeacher);
       _clearError();
       _setLoading(false);
       return true;
@@ -99,10 +84,6 @@ class TeacherProvider with ChangeNotifier {
       // Perbarui juga nama di koleksi 'users' jika berubah
       await _firestore.collection(_usersCollectionPath).doc(teacher.id).update({'name': teacher.name});
 
-      final index = _teachers.indexWhere((t) => t.id == teacher.id);
-      if (index != -1) {
-        _teachers[index] = teacher;
-      }
       _clearError();
       _setLoading(false);
       return true;
@@ -130,7 +111,6 @@ class TeacherProvider with ChangeNotifier {
       // 2. Hapus dokumen dari koleksi 'users'
       await _firestore.collection(_usersCollectionPath).doc(teacherId).delete();
 
-      _teachers.removeWhere((t) => t.id == teacherId);
       _clearError();
       _setLoading(false);
       return true;

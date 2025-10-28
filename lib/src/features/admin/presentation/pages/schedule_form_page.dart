@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../domain/entities/schedule.dart';
 import '../../domain/entities/class.dart';
 import '../../domain/entities/subject.dart';
 import '../../domain/entities/teacher.dart';
+import '../../domain/entities/schedule.dart';
+import '../providers/class_provider.dart';
+import '../providers/subject_provider.dart';
+import '../providers/teacher_provider.dart';
 import '../providers/schedule_provider.dart';
 
 class ScheduleFormPage extends StatefulWidget {
-  final Class selectedClass;
-  final ClassSchedule? schedule; // Null for Add, non-null for Edit
+  final String academicYearId;
+  final Schedule? schedule; // Make schedule optional for editing
 
-  const ScheduleFormPage({super.key, required this.selectedClass, this.schedule});
+  const ScheduleFormPage({super.key, required this.academicYearId, this.schedule});
 
   @override
   State<ScheduleFormPage> createState() => _ScheduleFormPageState();
@@ -19,26 +22,27 @@ class ScheduleFormPage extends StatefulWidget {
 
 class _ScheduleFormPageState extends State<ScheduleFormPage> {
   final _formKey = GlobalKey<FormState>();
-  
-  // Form state
-  String? _selectedDay;
+
+  String? _selectedClassId;
   String? _selectedSubjectId;
   String? _selectedTeacherId;
+  String? _selectedDay;
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
-  
-  bool get isEditMode => widget.schedule != null;
+
+  final List<String> _days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
   @override
   void initState() {
     super.initState();
-    if (isEditMode) {
-      final s = widget.schedule!;
-      _selectedDay = s.day;
-      _selectedSubjectId = s.subjectId;
-      _selectedTeacherId = s.teacherId;
-      _startTime = TimeOfDay(hour: int.parse(s.startTime.split(':')[0]), minute: int.parse(s.startTime.split(':')[1]));
-      _endTime = TimeOfDay(hour: int.parse(s.endTime.split(':')[0]), minute: int.parse(s.endTime.split(':')[1]));
+    if (widget.schedule != null) {
+      final schedule = widget.schedule!;
+      _selectedClassId = schedule.classId;
+      _selectedSubjectId = schedule.subjectId;
+      _selectedTeacherId = schedule.teacherId;
+      _selectedDay = schedule.day;
+      _startTime = TimeOfDay(hour: int.parse(schedule.startTime.split(':')[0]), minute: int.parse(schedule.startTime.split(':')[1]));
+      _endTime = TimeOfDay(hour: int.parse(schedule.endTime.split(':')[0]), minute: int.parse(schedule.endTime.split(':')[1]));
     }
   }
 
@@ -46,134 +50,162 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditMode ? 'Edit Jadwal' : 'Tambah Jadwal'),
+        title: Text(widget.schedule == null ? 'Tambah Jadwal' : 'Edit Jadwal'),
       ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _getDropdownData(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final subjects = snapshot.data!['subjects'] as List<Subject>;
-          final teachers = snapshot.data!['teachers'] as List<Teacher>;
-
-          return Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(16.0),
-              children: [
-                _buildDayDropdown(),
-                const SizedBox(height: 16),
-                _buildSubjectDropdown(subjects),
-                const SizedBox(height: 16),
-                _buildTeacherDropdown(teachers),
-                const SizedBox(height: 24),
-                _buildTimePickers(),
-                const SizedBox(height: 32),
-                _buildSubmitButton(),
-              ],
-            ),
-          );
-        },
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildClassDropdown(),
+              const SizedBox(height: 16),
+              _buildSubjectDropdown(),
+              const SizedBox(height: 16),
+              _buildTeacherDropdown(),
+              const SizedBox(height: 16),
+              _buildDayDropdown(),
+              const SizedBox(height: 16),
+              _buildTimePickers(),
+              const SizedBox(height: 32),
+              _buildSubmitButton(),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Future<Map<String, dynamic>> _getDropdownData() async {
-    final scheduleProvider = context.read<ScheduleProvider>();
-    final subjects = await scheduleProvider.getSubjects();
-    final teachers = await scheduleProvider.getTeachers();
-    return {'subjects': subjects, 'teachers': teachers};
+  Widget _buildClassDropdown() {
+    return StreamBuilder<List<Class>>(
+      stream: context.read<ClassProvider>().classesStream,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        return DropdownButtonFormField<String>(
+          initialValue: _selectedClassId,
+          hint: const Text('Pilih Kelas'),
+          items: snapshot.data!.map((item) => DropdownMenuItem(value: item.id, child: Text(item.name))).toList(),
+          onChanged: (value) => setState(() => _selectedClassId = value),
+          validator: (value) => value == null ? 'Pilih kelas' : null,
+        );
+      },
+    );
+  }
+
+  Widget _buildSubjectDropdown() {
+    return StreamBuilder<List<Subject>>(
+      stream: context.read<SubjectProvider>().subjectsStream,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        return DropdownButtonFormField<String>(
+          initialValue: _selectedSubjectId,
+          hint: const Text('Pilih Mata Pelajaran'),
+          items: snapshot.data!.map((item) => DropdownMenuItem(value: item.id, child: Text(item.name))).toList(),
+          onChanged: (value) => setState(() => _selectedSubjectId = value),
+          validator: (value) => value == null ? 'Pilih mata pelajaran' : null,
+        );
+      },
+    );
+  }
+
+  Widget _buildTeacherDropdown() {
+    return StreamBuilder<List<Teacher>>(
+      stream: context.read<TeacherProvider>().teachersStream,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        return DropdownButtonFormField<String>(
+          initialValue: _selectedTeacherId,
+          hint: const Text('Pilih Guru'),
+          items: snapshot.data!.map((item) => DropdownMenuItem(value: item.id, child: Text(item.name))).toList(),
+          onChanged: (value) => setState(() => _selectedTeacherId = value),
+          validator: (value) => value == null ? 'Pilih guru' : null,
+        );
+      },
+    );
   }
 
   Widget _buildDayDropdown() {
-    final days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     return DropdownButtonFormField<String>(
-      value: _selectedDay,
+      initialValue: _selectedDay,
       hint: const Text('Pilih Hari'),
-      decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Hari'),
-      items: days.map((day) => DropdownMenuItem(value: day, child: Text(day))).toList(),
+      items: _days.map((day) => DropdownMenuItem(value: day, child: Text(day))).toList(),
       onChanged: (value) => setState(() => _selectedDay = value),
-      validator: (value) => value == null ? 'Hari tidak boleh kosong' : null,
-    );
-  }
-  
-  Widget _buildSubjectDropdown(List<Subject> subjects) {
-     return DropdownButtonFormField<String>(
-      value: _selectedSubjectId,
-      hint: const Text('Pilih Mata Pelajaran'),
-      decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Mata Pelajaran'),
-      items: subjects.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
-      onChanged: (value) => setState(() => _selectedSubjectId = value),
-       validator: (value) => value == null ? 'Mata Pelajaran tidak boleh kosong' : null,
-    );
-  }
-  
-  Widget _buildTeacherDropdown(List<Teacher> teachers) {
-      return DropdownButtonFormField<String>(
-      value: _selectedTeacherId,
-      hint: const Text('Pilih Guru'),
-      decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Guru Pengajar'),
-      items: teachers.map((t) => DropdownMenuItem(value: t.id, child: Text(t.name))).toList(),
-      onChanged: (value) => setState(() => _selectedTeacherId = value),
-       validator: (value) => value == null ? 'Guru tidak boleh kosong' : null,
+      validator: (value) => value == null ? 'Pilih hari' : null,
     );
   }
 
   Widget _buildTimePickers() {
     return Row(
       children: [
-        Expanded(child: _timePickerInput('Jam Mulai', _startTime, (time) => setState(() => _startTime = time))),
+        Expanded(
+          child: InkWell(
+            onTap: () async {
+              final time = await showTimePicker(context: context, initialTime: _startTime ?? TimeOfDay.now());
+              if (time != null) setState(() => _startTime = time);
+            },
+            child: InputDecorator(
+              decoration: const InputDecoration(labelText: 'Waktu Mulai'),
+              child: Text(_startTime?.format(context) ?? 'Pilih waktu'),
+            ),
+          ),
+        ),
         const SizedBox(width: 16),
-        Expanded(child: _timePickerInput('Jam Selesai', _endTime, (time) => setState(() => _endTime = time))),
+        Expanded(
+          child: InkWell(
+            onTap: () async {
+              final time = await showTimePicker(context: context, initialTime: _endTime ?? TimeOfDay.now());
+              if (time != null) setState(() => _endTime = time);
+            },
+            child: InputDecorator(
+              decoration: const InputDecoration(labelText: 'Waktu Selesai'),
+              child: Text(_endTime?.format(context) ?? 'Pilih waktu'),
+            ),
+          ),
+        ),
       ],
-    );
-  }
-  
-  Widget _timePickerInput(String label, TimeOfDay? time, Function(TimeOfDay) onSelect) {
-    final controller = TextEditingController(text: time?.format(context) ?? '');
-    return TextFormField(
-      controller: controller,
-      readOnly: true,
-      decoration: InputDecoration(border: const OutlineInputBorder(), labelText: label),
-      onTap: () async {
-        final selectedTime = await showTimePicker(context: context, initialTime: time ?? TimeOfDay.now());
-        if (selectedTime != null) {
-          onSelect(selectedTime);
-        }
-      },
-      validator: (value) => (value == null || value.isEmpty) ? 'Jam tidak boleh kosong' : null,
     );
   }
 
   Widget _buildSubmitButton() {
-    final provider = context.read<ScheduleProvider>();
+    final scheduleProvider = context.read<ScheduleProvider>();
     return ElevatedButton(
-      style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-      child: provider.isLoading ? const CircularProgressIndicator() : const Text('Simpan Jadwal'),
-      onPressed: provider.isLoading ? null : () async {
-        if (_formKey.currentState!.validate()) {
-          final newSchedule = ClassSchedule(
-            id: isEditMode ? widget.schedule!.id : '', // ID is handled by Firestore for adds
-            classId: widget.selectedClass.id,
-            day: _selectedDay!,
+      onPressed: () async {
+        if (_formKey.currentState!.validate() && _startTime != null && _endTime != null) {
+          final navigator = Navigator.of(context); // Capture navigator
+          final messenger = ScaffoldMessenger.of(context); // Capture scaffold messenger
+
+          final newSchedule = Schedule(
+            id: widget.schedule?.id ?? '', // Use existing id or empty for new
+            academicYearId: widget.academicYearId,
+            classId: _selectedClassId!,
             subjectId: _selectedSubjectId!,
             teacherId: _selectedTeacherId!,
-            startTime: '${_startTime!.hour.toString().padLeft(2, '0')}:${_startTime!.minute.toString().padLeft(2, '0')}',
-            endTime: '${_endTime!.hour.toString().padLeft(2, '0')}:${_endTime!.minute.toString().padLeft(2, '0')}',
+            day: _selectedDay!,
+            startTime: _startTime!.format(context),
+            endTime: _endTime!.format(context),
+            className: '', // Not needed for saving, but required by model
+            subjectName: '', 
+            teacherName: ''
           );
 
-          bool success = isEditMode 
-              ? await provider.updateSchedule(newSchedule)
-              : await provider.addSchedule(newSchedule);
-
-          if (success && mounted) {
-            Navigator.of(context).pop();
-          } else if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(provider.error ?? 'Gagal menyimpan')));
+          bool success = false;
+          if (widget.schedule == null) {
+            success = await scheduleProvider.addSchedule(newSchedule);
+          } else {
+            success = await scheduleProvider.updateSchedule(newSchedule);
+          }
+          
+          if (success) {
+            navigator.pop();
+          } else {
+            messenger.showSnackBar(
+              const SnackBar(content: Text('Gagal menyimpan jadwal. Silakan coba lagi.')),
+            );
           }
         }
       },
+      child: const Text('Simpan'),
     );
   }
 }

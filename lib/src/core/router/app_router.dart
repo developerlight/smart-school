@@ -2,31 +2,37 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/domain/entities/academic_year.dart';
+import '../../features/admin/domain/entities/class.dart';
+import '../../features/admin/domain/entities/schedule.dart';
 import '../../features/admin/domain/entities/student.dart';
 import '../../features/admin/domain/entities/teacher.dart';
-import '../../features/admin/domain/entities/class.dart';
-import '../../features/auth/presentation/providers/auth_provider.dart';
-import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/admin/presentation/pages/academic_year_list_page.dart';
+import '../../features/admin/presentation/pages/add_class_page.dart';
+import '../../features/admin/presentation/pages/add_student_page.dart';
+import '../../features/admin/presentation/pages/add_teacher_page.dart';
+import '../../features/admin/presentation/pages/admin_attendance_report_page.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
 import '../../features/admin/presentation/pages/admin_home_page.dart';
-import '../../features/admin/presentation/pages/student_list_page.dart';
-import '../../features/admin/presentation/pages/add_student_page.dart';
-import '../../features/admin/presentation/pages/edit_student_page.dart';
-import '../../features/admin/presentation/pages/teacher_list_page.dart';
-import '../../features/admin/presentation/pages/add_teacher_page.dart';
-import '../../features/admin/presentation/pages/edit_teacher_page.dart';
-import '../../features/admin/presentation/pages/class_list_page.dart';
-import '../../features/admin/presentation/pages/add_class_page.dart';
-import '../../features/admin/presentation/pages/edit_class_page.dart';
 import '../../features/admin/presentation/pages/class_details_page.dart';
+import '../../features/admin/presentation/pages/class_list_page.dart';
+import '../../features/admin/presentation/pages/edit_class_page.dart';
+import '../../features/admin/presentation/pages/edit_student_page.dart';
+import '../../features/admin/presentation/pages/edit_teacher_page.dart';
+import '../../features/admin/presentation/pages/schedule_management_page.dart';
+import '../../features/admin/presentation/pages/student_list_page.dart';
 import '../../features/admin/presentation/pages/subject_list_page.dart';
-import '../../features/admin/presentation/pages/academic_year_list_page.dart';
-import '../../features/admin/presentation/pages/schedule_management_page.dart'; // Impor halaman jadwal
+import '../../features/admin/presentation/pages/teacher_list_page.dart';
+import '../../features/attendance/presentation/pages/attendance_page.dart';
+import '../../features/attendance/presentation/pages/attendance_report_page.dart';
+import '../../features/attendance/presentation/pages/student_attendance_detail_page.dart';
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/student/presentation/pages/student_home_page.dart';
+import '../../features/student/presentation/pages/student_main_page.dart';
 import '../../features/teacher/presentation/pages/teacher_home_page.dart';
 import '../../features/teacher/presentation/pages/teacher_main_page.dart';
 import '../../features/teacher/presentation/pages/teacher_student_list_page.dart';
-import '../../features/student/presentation/pages/student_home_page.dart';
-import '../../features/student/presentation/pages/student_main_page.dart';
 
 class AppRouter {
   final AuthProvider authProvider;
@@ -39,7 +45,7 @@ class AppRouter {
   late final GoRouter _router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     refreshListenable: authProvider,
-    initialLocation: '/', 
+    initialLocation: '/',
     routes: <RouteBase>[
       GoRoute(
         path: '/',
@@ -50,8 +56,7 @@ class AppRouter {
       ShellRoute(
         builder: (context, state, child) => AdminHomePage(child: child),
         routes: [
-          GoRoute(
-              path: '/admin', builder: (context, state) => const AdminDashboardPage()),
+          GoRoute(path: '/admin', builder: (context, state) => const AdminDashboardPage()),
           _buildAdminCrudRoute(
             basePath: '/admin/manage-students',
             listView: const StudentListPage(),
@@ -94,7 +99,7 @@ class AppRouter {
                 },
               ),
               GoRoute(
-                path: ':classId', 
+                path: ':classId',
                 pageBuilder: (context, state) {
                   final classId = state.pathParameters['classId']!;
                   return CupertinoPage(
@@ -113,19 +118,50 @@ class AppRouter {
             path: '/admin/manage-academic-years',
             builder: (context, state) => const AcademicYearListPage(),
           ),
-          // -- RUTE BARU UNTUK MANAJEMEN JADWAL --
           GoRoute(
             path: '/admin/manage-schedules',
             builder: (context, state) => const ScheduleManagementPage(),
           ),
+          GoRoute(
+            path: '/admin/attendance-report',
+            builder: (context, state) => const AdminAttendanceReportPage(),
+          ),
         ],
       ),
-      // TEACHER
+      // --- PERBAIKAN RUTE GURU ---
       ShellRoute(
         builder: (context, state, child) => TeacherMainPage(child: child),
         routes: [
           GoRoute(path: '/teacher', builder: (context, state) => const TeacherHomePage()),
-          GoRoute(path: ' /teacher/students', builder: (context, state) => const TeacherStudentListPage()),
+          GoRoute(path: '/teacher/students', builder: (context, state) => const TeacherStudentListPage()),
+          GoRoute(
+            path: '/teacher/manage-attendance',
+            name: 'teacher-attendance',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>?;
+              if (extra == null) {
+                return const _ErrorPage(message: 'Informasi jadwal tidak lengkap.');
+              }
+              final schedule = extra['schedule'] as Schedule?;
+              final academicYear = extra['academicYear'] as AcademicYear?;
+              final selectedDate = extra['date'] as DateTime?;
+
+              if (schedule == null || academicYear == null || selectedDate == null) {
+                return const _ErrorPage(message: 'Data yang diperlukan untuk absensi tidak ada.');
+              }
+
+              return AttendancePage(
+                schedule: schedule,
+                academicYear: academicYear,
+                selectedDate: selectedDate,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/teacher/attendance-report',
+            builder: (context, state) => const AttendanceReportPage(),
+          ),
         ],
       ),
       // STUDENT
@@ -133,6 +169,10 @@ class AppRouter {
         builder: (context, state, child) => StudentMainPage(child: child),
         routes: [
           GoRoute(path: '/student', builder: (context, state) => const StudentHomePage()),
+          GoRoute(
+            path: '/student/attendance-detail',
+            builder: (context, state) => const StudentAttendanceDetailPage(),
+          ),
         ],
       ),
     ],
@@ -172,13 +212,18 @@ class AppRouter {
 
     if (loggedIn && location == '/') {
       switch (userRole) {
-        case 'admin': return '/admin';
-        case 'teacher': return '/teacher';
-        case 'student': return '/student';
-        default: return '/teacher';
+        case 'admin':
+          return '/admin';
+        case 'teacher':
+          return '/teacher';
+        case 'student':
+          return '/student';
+        default:
+          return '/teacher'; // Default redirect untuk peran yang tidak diketahui
       }
     }
 
+    // Redirect jika pengguna non-admin mencoba mengakses rute admin
     if (loggedIn && userRole != 'admin' && location.startsWith('/admin')) {
       return '/';
     }
@@ -187,6 +232,7 @@ class AppRouter {
   }
 }
 
+// Halaman error sederhana
 class _ErrorPage extends StatelessWidget {
   final String message;
   const _ErrorPage({required this.message});

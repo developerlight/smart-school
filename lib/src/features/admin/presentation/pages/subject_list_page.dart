@@ -1,51 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
-import '../providers/subject_provider.dart';
 import '../../domain/entities/subject.dart';
-import '../../../../shared/widgets/empty_data.dart';
-import '../../../../shared/widgets/error_data.dart';
+import '../providers/subject_provider.dart';
 
-class SubjectListPage extends StatelessWidget {
+class SubjectListPage extends StatefulWidget {
   const SubjectListPage({super.key});
+
+  @override
+  State<SubjectListPage> createState() => _SubjectListPageState();
+}
+
+class _SubjectListPageState extends State<SubjectListPage> {
+
+  @override
+  void initState() {
+    super.initState();
+    // Fetch initial data
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<SubjectProvider>().fetchSubjects();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Manajemen Mata Pelajaran'),
+        title: const Text('Kelola Mata Pelajaran'),
       ),
-      body: StreamBuilder<List<Subject>>(
-        stream: context.watch<SubjectProvider>().subjectsStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      body: Consumer<SubjectProvider>(
+        builder: (context, provider, child) {
+          if (provider.isLoading && provider.subjects.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (snapshot.hasError) {
-            // Pastikan tidak ada 'const' di sini juga
-            return ErrorData(message: snapshot.error.toString());
+          if (provider.error != null) {
+            return Center(child: Text('Error: ${provider.error}'));
           }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            // Menghapus 'const' dari EmptyData
-            return const EmptyData(message: 'Belum ada data mata pelajaran. Silakan tambahkan satu.');
+          if (provider.subjects.isEmpty) {
+            return const Center(child: Text('Belum ada mata pelajaran.'));
           }
 
-          final subjects = snapshot.data!;
-          return AnimationLimiter(
+          return RefreshIndicator(
+            onRefresh: () => provider.fetchSubjects(),
             child: ListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: subjects.length,
+              itemCount: provider.subjects.length,
               itemBuilder: (context, index) {
-                final subject = subjects[index];
-                return AnimationConfiguration.staggeredList(
-                  position: index,
-                  duration: const Duration(milliseconds: 375),
-                  child: SlideAnimation(
-                    verticalOffset: 50.0,
-                    child: FadeInAnimation(
-                      child: _buildSubjectCard(context, subject),
+                final subject = provider.subjects[index];
+                return Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: ListTile(
+                    title: Text(subject.name),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                      onPressed: () => _confirmDelete(context, provider, subject.id),
                     ),
                   ),
                 );
@@ -55,86 +63,28 @@ class SubjectListPage extends StatelessWidget {
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-           _showSubjectFormDialog(context);
-        },
+        onPressed: () => _showAddSubjectDialog(context),
         tooltip: 'Tambah Mata Pelajaran',
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _buildSubjectCard(BuildContext context, Subject subject) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16.0),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: Text(subject.name, style: theme.textTheme.titleMedium),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, color: Colors.blue),
-              onPressed: () {
-                 _showSubjectFormDialog(context, subject: subject);
-              },
-              tooltip: 'Edit',
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.red),
-              onPressed: () => _confirmDelete(context, subject),
-              tooltip: 'Hapus',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _confirmDelete(BuildContext context, Subject subject) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Konfirmasi Hapus'),
-        content: Text('Anda yakin ingin menghapus mata pelajaran "${subject.name}"? Tindakan ini tidak bisa dibatalkan.'),
-        actions: [
-          TextButton(
-            child: const Text('Batal'),
-            onPressed: () => Navigator.of(ctx).pop(),
-          ),
-          FilledButton(
-            child: const Text('Hapus'),
-            onPressed: () {
-              context.read<SubjectProvider>().deleteSubject(subject.id);
-              Navigator.of(ctx).pop();
-            },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-          ),
-        ],
-      ),
-    );
-  }
-
-    void _showSubjectFormDialog(BuildContext context, {Subject? subject}) {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: subject?.name);
-    final provider = context.read<SubjectProvider>();
+  void _showAddSubjectDialog(BuildContext context) {
+    final TextEditingController nameController = TextEditingController();
+    final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
     showDialog(
       context: context,
-      barrierDismissible: false,
       builder: (ctx) {
+        final provider = context.read<SubjectProvider>();
         return AlertDialog(
-          title: Text(subject == null ? 'Tambah Mata Pelajaran' : 'Edit Mata Pelajaran'),
+          title: const Text('Tambah Mata Pelajaran Baru'),
           content: Form(
             key: formKey,
             child: TextFormField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Nama Mata Pelajaran',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Nama Mata Pelajaran'),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return 'Nama tidak boleh kosong';
@@ -143,42 +93,41 @@ class SubjectListPage extends StatelessWidget {
               },
             ),
           ),
-          actions: [
-            TextButton(
-              child: const Text('Batal'),
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-            Consumer<SubjectProvider>(
-              builder: (context, value, child) {
-                return FilledButton(
-                  onPressed: value.isLoading
-                      ? null
-                      : () async {
-                          if (formKey.currentState!.validate()) {
-                            final navigator = Navigator.of(ctx);
-                            bool success;
-                            if (subject == null) {
-                              success = await provider.addSubject(name: nameController.text);
-                            } else {
-                              success = await provider.updateSubject(
-                                id: subject.id,
-                                newName: nameController.text,
-                              );
-                            }
-                            if (success) {
-                              navigator.pop();
-                            } else {
-                              // Error message is shown via provider state
-                            }
-                          }
-                        },
-                  child: value.isLoading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Simpan'),
-                );
+          actions: <Widget>[
+            TextButton(child: const Text('Batal'), onPressed: () => Navigator.of(ctx).pop()),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  provider.addSubject(nameController.text.trim());
+                  Navigator.of(ctx).pop();
+                }
               },
+              child: const Text('Simpan'),
             ),
           ],
         );
       },
+    );
+  }
+
+  void _confirmDelete(BuildContext context, SubjectProvider provider, String id) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Konfirmasi Hapus'),
+        content: const Text('Anda yakin ingin menghapus mata pelajaran ini?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Batal')),
+          FilledButton(
+            onPressed: () {
+              provider.deleteSubject(id);
+              Navigator.of(ctx).pop();
+            },
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
     );
   }
 }
